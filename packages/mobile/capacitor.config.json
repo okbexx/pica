@@ -1,0 +1,18 @@
+{
+  "appId": "org.pica.companion",
+  "appName": "Pica",
+  "webDir": "dist",
+  "loggingBehavior": "none",
+  "android": {
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "webContentsDebuggingEnabled": false,
+    "contentInset": "never"
+  },
+  "cordova": {
+    "preferences": {
+      "DisableDeploy": "true"
+    }
+  }
+}

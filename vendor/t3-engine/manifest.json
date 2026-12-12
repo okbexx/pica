@@ -1,0 +1,164 @@
+{
+  "upstream": "t3code",
+  "commit": "e74f477eed81012834e518ba172d0a83e33fe55e",
+  "license": "MIT",
+  "preserved": {
+    "LICENSE": "935d8f2af0c703f9c39517ee57cc4930b19d02d533be930b63f0e82f93614b43",
+    "patches/@ff-labs__fff-node@0.11.0.patch": "cc71fcec015f4d39bc96ae2e2bf6b0ca678124c722c66a7841efce9d34b5983c",
+    "patches/node-pty@1.2.0-beta.15.patch": "f2fe901c61cde17986240002d05c172d5d0272d83ffaab8d0ebeb922763be414"
+  },
+  "files": 771,
+  "sourceTreeSha256": "c840c4bbc8dccaed67ffe56de63b4f1ed6209d930624a7886d3641acbe3b8e40",
+  "packages": {
+    "apps/desktop": {
+      "files": 7,
+      "sha256": "3d78de70427c137e23c75cf72c49cc5472f95ce9fc1ad9a61d68fc10dd01311b"
+    },
+    "apps/server": {
+      "files": 375,
+      "sha256": "2c055fc9937a2a62e823c3cbbdc5aea70056484e3e891e3ead53a4ce790d37c0"
+    },
+    "packages/client-runtime": {
+      "files": 20,
+      "sha256": "486826762a02faae8504c265b0d9d4c1e511974f53c0de9b5d2e1986056262d7"
+    },
+    "packages/contracts": {
+      "files": 69,
+      "sha256": "77f66070dd129088b9873ef0cbe607ffd8e53e77dffc21aab04b32cbc8462ba7"
+    },
+    "packages/effect-acp": {
+      "files": 12,
+      "sha256": "db33ee1e66cb13b5e4d0e4d4855f56f6f262def5228cb2f8fbbcd7ce84ae062f"
+    },
+    "packages/effect-codex-app-server": {
+      "files": 10,
+      "sha256": "7dffd3252b90e74cdcb03318022105fcd9785145a8b0e1985304ad3d63ab213d"
+    },
+    "packages/provider-acp-registry": {
+      "files": 13,
+      "sha256": "2d2eb9368cf72f986fcd7de259f25fff7478d8284fcf617a0dd36261cf3486b5"
+    },
+    "packages/provider-acp": {
+      "files": 10,
+      "sha256": "de79adcfc1118d170cbafe2a9419d84febfbe12601eb01d3c18802e6c76b0ceb"
+    },
+    "packages/provider-core": {
+      "files": 46,
+      "sha256": "25dd584c0c6cde5d371468a185f24d47e00bbe2c67c74664e9fa268d03542f17"
+    },
+    "packages/provider-cursor": {
+      "files": 23,
+      "sha256": "c4fef9c2c22a6dccecafd033ebfa86fec141465c470996c58e4ced0cc980fe33"
+    },
+    "packages/provider-grok": {
+      "files": 14,
+      "sha256": "ceda792e7759940aa744f59ce51383dc588660e017688a9de3d94ac4bedf52d9"
+    },
+    "packages/provider-muse": {
+      "files": 13,
+      "sha256": "3f4f256b1ded82c5f885f90c62a68d295f99fefd5c0f0861627f9d8e59938aeb"
+    },
+    "packages/provider-opencode": {
+      "files": 20,
+      "sha256": "c818eafe5574f67bbc3cd7ff4a4003e0f998cf069e8cc08ba87cbc9cc52be776"
+    },
+    "packages/provider-pi": {
+      "files": 14,
+      "sha256": "35dec2c0461113bf9bc3454b417dc22f24bef4f066caea2eadc44db2a333ad4a"
+    },
+    "packages/shared": {
+      "files": 78,
+      "sha256": "09090d5f6b6c2e7657603ba6df10a812d8ee57b96a8c5fae92b12b34c57f0937"
+    },
+    "packages/source-control-core": {
+      "files": 10,
+      "sha256": "5ba1550ed76b12e099697afb6a0d413de8627c420b9ab4049d0fffbb78e9a348"
+    },
+    "packages/source-control-github": {
+      "files": 27,
+      "sha256": "1e66afd57ceb479714596dd892b479d9be4534b988154d546a69be9bac524bfd"
+    },
+    "packages/source-control-gitlab": {
+      "files": 10,
+      "sha256": "c943297b24137c0353228dbd41bf6f50f8ac89d114ec2d7eaa40261b486d6002"
+    }
+  },
+  "adapted": {
+    "apps/desktop/package.json": "d78ac0fd286a369d0fe5d7f2ac59aa00e022f0b0",
+    "apps/desktop/src/preview/GuestProtocol.ts": "4a3eea297c12214e7f40dbed3272c3a91dc2ba21",
+    "apps/desktop/src/preview/Manager.ts": "2d26ce591a93c6d1ecb7ce21e07b0b44af1e555a",
+    "apps/desktop/src/preview/PickPreload.ts": "7b0f900f8fec2d4dc907d3735436f0c2f9d6cb78",
+    "apps/server/package.json": "25a34bbb8cabe4ef8e0dc473a0aaccea404debac",
+    "apps/server/src/auth/ServerSecretStore.ts": "7493c043c2ca74682ad808da7975543f89e42072",
+    "apps/server/src/background/HostPowerMonitor.ts": "3d8c8b35998aa23c8c0e9fb8b67c9663dfbc4f2c",
+    "apps/server/src/config.ts": "d832d9dd5751923a01e77dd2d91dffcd00fc5055",
+    "apps/server/src/environment/ServerEnvironment.ts": "4667be737bb85cb8b356015a6ba587c11b9ebf75",
+    "apps/server/src/git/GitManager.ts": "c4ab7bb9f4b1452955f8b07a6771b14e2df1b5da",
+    "apps/server/src/mcp/AcpMcpStdioBridge.ts": "02e6cdeac60799f30d30abb3a54061ce8e85ce43",
+    "apps/server/src/mcp/McpHttpServer.ts": "64e8a344cde359cb2b884eb9f4f16a8826ab9e54",
+    "apps/server/src/mcp/OrchestratorMcpService.ts": "5c0a93cb1c0fc07fe73a5dff2d3c2317f1582968",
+    "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts": "0e2dcb309318de4fef8ae1f122b5e1685c7cdc50",
+    "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts": "72d8f93cecff8e79317edfb0113999b3a33ff972",
+    "apps/server/src/orchestration-v2/Orchestrator.ts": "5e889b17eb976c0fa07836454017c6519fe95ddd",
+    "apps/server/src/orchestration-v2/RunExecutionService.ts": "510d18391c92971e790334278892cf0639e61659",
+    "apps/server/src/preview/PortScanner.ts": "84a80ff965114eb1c40464b20d69a946a98f42e6",
+    "apps/server/src/provider/ProviderInstanceRegistry.ts": "8b0ca5d6404af2ca596f7a9c9cb460a1d88989a6",
+    "apps/server/src/provider/ProviderInstanceRegistryHydration.ts": "7940ea56220ebdf0b0e4011554a489b2ee4baaf2",
+    "apps/server/src/provider/ProviderRegistry.ts": "0e2c50e6670ea9f0d9e249ce086a0c704ae11502",
+    "apps/server/src/scheduledTasks/Schedule.ts": "c6ec41e7514372e0bea240d38865b531f4f90297",
+    "apps/server/src/scheduledTasks/ScheduledTaskService.ts": "086de6ee925837b01ba625de1a4d5f24d40cf55f",
+    "apps/server/src/serverOwnership.ts": "12d6b1a79b7e60bce7f720156b7d3d93ceffe3cd",
+    "apps/server/src/serverRuntimeStartup.ts": "84c002e3d60d562e731e1ce45ae48ba3cf93bf3c",
+    "apps/server/src/serverSettings.ts": "2661d585bfa81344fe6e859d2adc49f461d17ba5",
+    "apps/server/src/sourceControl/SourceControlProviderRegistry.ts": "fd306a986d10423008fcb065e472eed7f7182a8f",
+    "apps/server/src/sourceControl/SourceControlRepositoryService.ts": "c273535bd69f9dd49d7a904fb79f55fb1c4d23d9",
+    "apps/server/src/sourceControl/builtInDrivers.ts": "5bd63ca8da573b15e9e82e1afea4b545086978ad",
+    "apps/server/src/sourceControl/sourceControlHostSecrets.ts": "8c566318f13b3d01f763858d48065523a9361571",
+    "apps/server/src/startupAccess.ts": "4bc2578eeca738e92663117618e231d4f5252211",
+    "apps/server/src/telemetry/AnalyticsService.ts": "752cf6f7ebae158615bc16c1c5b4063de59e7072",
+    "apps/server/src/terminal/Manager.ts": "4f79d07ff40f9fc832c90ad0f18bce1ca004aa9e",
+    "apps/server/src/vcs/GitVcsDriver.ts": "05f265cd79bb27020827b174b7118aeafe7a8b05",
+    "apps/server/src/vcs/GitVcsDriverCore.ts": "439c6a55ac783937abc836872e80fd080e68b166",
+    "apps/server/src/workspace/WorkspaceFileSystem.ts": "335b18c791b06e8f7f25e1994a51d7504f2cb52d",
+    "apps/server/src/ws.ts": "21f74d94ba97e6f184b7817903f499c6010315ca",
+    "packages/client-runtime/package.json": "80462970d59e2693c94cf1533aa900c955412c21",
+    "packages/client-runtime/src/connection/model.ts": "78d11b84b9e48fbd24f808453f1f649b5ffcd5fc",
+    "packages/client-runtime/src/rpc/client.ts": "f5ab86545d5c7db1937bd03e8b7935da20dd53ae",
+    "packages/client-runtime/src/rpc/protocol.ts": "e8aea66d3d897d19cbc5a8a5dbb79c5642602eeb",
+    "packages/client-runtime/src/rpc/session.ts": "62410d7c6c5b80f23011aff49ba4adbe26cff512",
+    "packages/contracts/package.json": "a277db2564d6ce86607858688ae6073149dfb7ea",
+    "packages/contracts/src/editor.ts": "7fa324a425ad231e4c544e04b200f448a45031d7",
+    "packages/contracts/src/providerInstance.ts": "c47bf992a4f430e99cb0aed9b63096d26d9dd2f9",
+    "packages/contracts/src/providerPolicy.ts": "aa767e6dec1e4ee40a7b55bcbf1c97d294e0c7d4",
+    "packages/contracts/src/rpc.ts": "fc99d1238956fae0e7a365f60e0113f16f8e7f3e",
+    "packages/contracts/src/scheduledTask.ts": "1265510712781b214571d4279ef7fa67b6daec5a",
+    "packages/contracts/src/usage.ts": "966acdaff77177cb82d4c62ef6bb29b1616da466",
+    "packages/effect-acp/package.json": "2b1b703c050e23a157c3eea58bfff8c2ce018ea4",
+    "packages/effect-codex-app-server/package.json": "624d96b91f033154fa4d3f9a5ad964937bce3be5",
+    "packages/provider-acp-registry/package.json": "cd192ba0f1f975178db17fc491512b40454ebe75",
+    "packages/provider-acp-registry/src/server/auth.ts": "ded5117c37b52d1f139808a5c6e1b6697457d39d",
+    "packages/provider-acp/package.json": "32989728e0c6550190cb78f062d1e8bb58f90903",
+    "packages/provider-acp/src/server/adapter.ts": "77ba680d98226a90feb3c74c8f25b7f9aa691733",
+    "packages/provider-core/package.json": "7003e0a82c9b86f66cc7e69c1f8236ed8ec11948",
+    "packages/provider-core/src/server/McpProviderSessions.ts": "8f22c33d2149646039caac204343ffd9c062d98a",
+    "packages/provider-core/src/server/ProviderAdapter.ts": "4d7cc3136c62596401b068aee565998350dcc73a",
+    "packages/provider-core/src/server/providerAuthFlow.ts": "9f4716a09cd1b4962df5dbb61a81545b237670c5",
+    "packages/provider-cursor/package.json": "1b4aa9f332839e50d7add8023d91fea49c671b5e",
+    "packages/provider-cursor/src/server/adapter.ts": "0d3815c0cfce03dcdd5e02cb886a4f46e1adeec3",
+    "packages/provider-grok/package.json": "1187be63a0344cd5f0ccb250e98a5b6967bd02c5",
+    "packages/provider-muse/package.json": "a54d78fc585bcea4e471d70f6019ee31af3497fd",
+    "packages/provider-muse/src/server/adapter.ts": "7413ef85bc7fceeb203eb59c51df1301a6690c43",
+    "packages/provider-opencode/package.json": "a9553691acae735f2067090d2b46b922f145d75b",
+    "packages/provider-opencode/src/server/adapter.ts": "b0b7f0ad29a3b8231e842c58d7a1f5a5366d7ffa",
+    "packages/provider-opencode/src/settings.ts": "5881b75e00f94df14540cfa9c40bf766e9390dd6",
+    "packages/provider-pi/package.json": "8606fee447362ab16698075d175e065851a43c18",
+    "packages/provider-pi/src/server/adapter.ts": "722ac13b3989a06a597798bea0e89d7045b9958d",
+    "packages/provider-pi/src/server/mcpExtensionSource.ts": "5ee4342e5bb9acffe5472b1f56a632e1e0e2a10c",
+    "packages/shared/package.json": "4b78dfb95435f886381458983ed9851b6486bcb7",
+    "packages/shared/src/mcpResponsePayloads.ts": "d46ef8e73fe94ccdaa1956f8a015b23d4b118154",
+    "packages/shared/src/model.ts": "0e05fb6926cf059d340b2483c012eb9329fc4220",
+    "packages/source-control-core/package.json": "414d5199eae27a4cbdd6c04e7063f2de91aa5b4c",
+    "packages/source-control-github/package.json": "c779194b638a784f077e3dd20afdeaa9c85626d7",
+    "packages/source-control-gitlab/package.json": "aafefa73fb4badf8368114c83cd2557602eccd8a"
+  }
+}

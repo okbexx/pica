@@ -1,0 +1,330 @@
+/* 真实内容只出现在小样画面内。以容器宽度为标尺共用一套选片页。 */
+.photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: size;
+  background: #e9e7e4;
+  border-radius: 2px;
+}
+.photo:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max(203cqw, 305cqh);
+  height: max(203cqw, 305cqh);
+  transform: translate(calc(50cqw - var(--cx) * 100%), calc(50cqh - var(--cy) * 100%));
+  background: url('assets/coast.webp') center / 100% 100%;
+  z-index: -1;
+}
+.s0,
+.s2,
+.s4 {
+  --cx: 0.25;
+}
+.s1,
+.s3,
+.s5 {
+  --cx: 0.75;
+}
+.s0,
+.s1 {
+  --cy: 0.166667;
+}
+.s2,
+.s3 {
+  --cy: 0.5;
+}
+.s4,
+.s5 {
+  --cy: 0.833333;
+}
+.sample {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: #fffefa;
+  color: #201f1c;
+  flex: none;
+  --serif: 'Songti SC', 'STSong', serif;
+  overflow: hidden;
+}
+.sample-bar,
+.pickbar,
+.sample-mark,
+.pickbar > span,
+.counter,
+.sample-field > span {
+  display: flex;
+  align-items: center;
+}
+.sample-mark {
+  font: 700 4.5cqw/1 var(--serif);
+  gap: 1.3cqw;
+  letter-spacing: 0.5px;
+}
+.sample-mark svg {
+  width: 5.65cqw;
+  height: 5.65cqw;
+}
+.sample-bar,
+.pickbar {
+  justify-content: space-between;
+  flex: none;
+}
+.sample-bar {
+  height: 14cqw;
+  border-bottom: 1px solid #1e1f221a;
+}
+.sample-bar .tool {
+  color: #252527;
+  width: auto;
+  height: auto;
+}
+.sample-bar .tool .icon {
+  width: 5.5cqw;
+  height: 5.5cqw;
+}
+.sample h3 {
+  font: 700 7.6cqw/1.26 var(--serif);
+  letter-spacing: 0.065em;
+}
+.sample em {
+  font-style: normal;
+  margin: 0 1cqw;
+  opacity: 0.6;
+}
+.album-head {
+  height: 24cqw;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.3cqw;
+}
+.album-head span {
+  font-size: 3.25cqw;
+  letter-spacing: 0.03em;
+  color: #75736d;
+}
+.photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 1.9cqw;
+  flex: 1;
+  margin-bottom: 4.3cqw;
+}
+.album .photo {
+  border-radius: 3px;
+}
+.heart {
+  width: 16.5cqw;
+  height: 16.5cqw;
+  position: absolute;
+  bottom: 4cqw;
+  right: 4cqw;
+  color: #fff;
+  border-radius: 50%;
+  background: #18181838;
+  backdrop-filter: blur(9px);
+  border: 1px solid #fff3;
+}
+.heart svg {
+  width: 9cqw;
+  height: 9cqw;
+}
+.heart[aria-pressed='true'] {
+  background: #fff;
+  color: #161618;
+}
+.heart[aria-pressed='true'] svg,
+.pickbar .Heart {
+  fill: currentColor;
+}
+.heart:hover {
+  transform: scale(1.1);
+  color: #fff;
+}
+.pickbar {
+  height: 20cqw;
+  border-top: 1px solid #201f1c20;
+}
+.pickbar > span {
+  font-size: 3.85cqw;
+  gap: 1.15cqw;
+}
+.pickbar .Heart {
+  width: 4.2cqw;
+  height: 4.2cqw;
+  margin-right: 1cqw;
+}
+.sample-btn {
+  padding: 0 5cqw;
+  gap: 2cqw;
+  background: #1e1e1d;
+  border-radius: 1.25cqw;
+  height: 11.5cqw;
+  color: white;
+  font-size: 3.8cqw;
+  font-weight: 500;
+}
+.sample-btn:hover {
+  color: #fff;
+  background: #383736;
+}
+.sample-btn svg {
+  width: 4cqw;
+  height: 4cqw;
+}
+.before-txt,
+.before .after-txt,
+.rewinding .after-txt {
+  display: none;
+}
+.before .before-txt,
+.rewinding .before-txt {
+  display: inline;
+}
+.step {
+  height: 100%;
+  width: 100%;
+  padding: 0 14px 15px;
+}
+.step .sample-bar {
+  height: 36px;
+}
+.step .sample-mark {
+  font-size: 11.5px;
+  gap: 4px;
+}
+.step .sample-mark svg,
+.step .sample-bar .tool .icon {
+  width: 14px;
+  height: 14px;
+}
+.step h3 {
+  font-size: 18px;
+  margin: 13px 0 10px;
+}
+.cover,
+.share-cover {
+  position: relative;
+}
+.cover {
+  height: 94px;
+}
+.cover .photo,
+.share-cover .photo {
+  width: 100%;
+  height: 100%;
+}
+.cover .s2 {
+  --cy: 0.467;
+}
+.cover button {
+  position: absolute;
+  bottom: 7px;
+  right: 7px;
+  font-size: 9.5px;
+  font-weight: 500;
+  gap: 4px;
+  background: #fffffff2;
+  padding: 3px 6px;
+  border-radius: 3px;
+}
+.step label,
+.sample-field {
+  color: #77746d;
+  font-size: 10px;
+  margin-top: 12px;
+}
+.step input,
+.sample-field > span {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  width: 100%;
+  height: 29px;
+  border: 1px solid #deddd8;
+  border-radius: 3px;
+  background: white;
+  font-size: 11px;
+  color: #221f1b;
+  padding: 0 8px;
+}
+.counter {
+  gap: 5px;
+  font-size: 10.5px;
+  height: 39px;
+}
+.step .sample-btn {
+  margin-top: auto;
+  height: 31px;
+  font-size: 11px;
+  gap: 6px;
+  border-radius: 4px;
+}
+.step .sample-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.share-cover {
+  margin-top: 12px;
+  height: 99px;
+}
+.share-cover h3 {
+  color: white;
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  z-index: 1;
+  text-shadow: 0 1px 3px #0005;
+}
+.share-cover:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: linear-gradient(20deg, #10121aaa, transparent 70%);
+}
+.p3 h3 small {
+  font: 10px var(--mono);
+  color: #837e77;
+  letter-spacing: 0;
+}
+.inbox-entry {
+  border-bottom: 1px solid #e8e6e2;
+  padding: 4px 0 12px;
+}
+.inbox-entry .row {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.inbox-entry span,
+.inbox-entry time {
+  color: #77746f;
+  font-size: 10px;
+  line-height: 2;
+}
+.inbox-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  height: 66px;
+  margin-top: 8px;
+}
+.inbox-strip .photo:first-child {
+  --cx: 0.28;
+}
+.inbox-strip {
+  grid-auto-rows: 1fr;
+}
+.inbox-strip .photo:only-child {
+  grid-column: 1/-1;
+}
+.inbox-strip:has(.photo:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, 1fr);
+}

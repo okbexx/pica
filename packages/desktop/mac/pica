@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+unset ELECTRON_RUN_AS_NODE NODE_OPTIONS NODE_PATH PICA_RELAY_URL
+contents="$(CDPATH= cd -P "${0%/*}/../.." && pwd)"
+if [ "${1:-}" = "--headless" ]; then
+  shift
+  ELECTRON_RUN_AS_NODE=1 exec "$contents/MacOS/Pica" "$contents/Resources/app/packages/desktop/dist/headless.mjs" "$@"
+fi
+unset PICA_DAEMON_TOKEN
+exec "$contents/MacOS/Pica" "$@"

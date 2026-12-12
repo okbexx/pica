@@ -1,0 +1,46 @@
+apply plugin: 'com.android.application'
+
+def updateUrl = providers.environmentVariable('PICA_UPDATE_URL').getOrElse('')
+if (updateUrl) {
+    def uri = new URI(updateUrl)
+    if (uri.scheme != 'https' || !uri.host || uri.userInfo || uri.fragment || !uri.path.endsWith('/latest.json')) {
+        throw new GradleException('PICA_UPDATE_URL 须为 HTTPS 的 latest.json 完整地址')
+    }
+}
+def metadata = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+
+android {
+    namespace 'org.pica.companion'
+    compileSdk rootProject.ext.compileSdkVersion
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'org.pica.companion'
+        minSdk rootProject.ext.minSdkVersion
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode providers.environmentVariable('PICA_VERSION_CODE').getOrElse('300').toInteger()
+        versionName metadata.version
+        buildConfigField 'String', 'UPDATE_URL', groovy.json.JsonOutput.toJson(updateUrl)
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-app')
+    implementation project(':capacitor-network')
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.activity:activity:1.8.0'
+    implementation 'androidx.core:core:1.12.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    implementation 'com.google.zxing:core:3.5.3'
+}
+
+tasks.register('verifyAlignment', Exec) {
+    dependsOn 'assembleRelease'
+    def tool = new File(android.sdkDirectory, "build-tools/${android.buildToolsVersion}/zipalign")
+    commandLine tool, '-c', '-P', '16', '4', layout.buildDirectory.file('outputs/apk/release/app-release-unsigned.apk').get().asFile
+}

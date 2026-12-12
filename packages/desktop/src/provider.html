@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Pica</title>
+<link rel="stylesheet" href="xterm.css">
+<style>
+  :root { color-scheme: light; --paper:#fff; --ink:#111316; --muted:#555e6d; --line:#dce0e6; --hover:#f4f6f8 }
+  .dark { color-scheme: dark; --paper:#1a1c20; --ink:#f6f7fa; --muted:#b6beca; --line:#3d424a; --hover:#2c3036 }
+  * { box-sizing:border-box }
+  body { margin:0; padding:22px 28px 18px; height:100vh; display:flex; flex-direction:column; background:var(--paper); color:var(--ink); font:14px/1.5 system-ui,sans-serif }
+  h1 { margin:0; padding-bottom:13px; border-bottom:1px solid var(--line); font-size:19px; font-weight:630; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  form { display:flex; flex-direction:column; flex:1; min-height:0 }
+  main { flex:1; overflow:auto; padding:14px 0; overflow-wrap:anywhere }
+  p { color:var(--muted); margin:10px 0 0 }
+  code, strong { display:block; user-select:text; font:13px/1.5 ui-monospace,monospace }
+  strong { margin-top:6px; font-size:24px; letter-spacing:.08em }
+  label { display:block; font-size:13px; color:var(--muted) }
+  main > * + label { margin-top:12px }
+  input { display:block; width:100%; margin-top:5px; padding:8px; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:5px; font:inherit }
+  :focus-visible { outline:1px solid var(--ink); outline-offset:1px }
+  footer { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding-top:10px }
+  button { background:none; border:0; color:var(--muted); font:500 13px system-ui; padding:8px 15px; border-radius:5px; cursor:pointer }
+  button:hover { background:var(--hover) }
+  main > button { margin-top:12px; padding-left:0; text-decoration:underline }
+  button[type=submit] { background:var(--ink); color:var(--paper) }
+  button[type=submit]:hover { opacity:.86 }
+</style>
+<body></body>

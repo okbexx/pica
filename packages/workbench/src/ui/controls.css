@@ -1,0 +1,180 @@
+.ui-layer {
+  z-index: 80;
+  -webkit-app-region: no-drag;
+}
+.ui-backdrop,
+.wb-dialog {
+  position: fixed;
+  z-index: 60;
+}
+.ui-backdrop {
+  inset: 0;
+}
+.wb-dialog {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  outline: none;
+}
+.ui-select {
+  display: inline-flex;
+  min-height: 29px;
+  max-width: 100%;
+  padding: 4px 8px;
+  justify-content: space-between;
+  gap: 6px;
+  border-radius: 5px;
+}
+.ui-select > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select > svg.lucide {
+  width: 13px;
+  height: 13px;
+  color: var(--faint);
+}
+.ui-select:is(:hover, [aria-expanded='true']),
+.wb-model:hover,
+.wb-level:hover {
+  background: var(--hover);
+}
+.wb-dialog .ui-select {
+  width: 100%;
+  border: 1px solid var(--line);
+}
+.wb-toolbar .ui-select,
+.wb-diff-controls .ui-select,
+.wb-zoom .ui-select,
+.wb-toolbar .wb-model,
+.wb-usage {
+  min-height: 25px;
+  padding: 2px 5px;
+}
+.wb-toolbar .wb-model {
+  font-weight: 580;
+}
+.ui-popup,
+.wb-pop {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 4px;
+  max-height: min(380px, var(--available-height));
+  outline: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ui-popup {
+  width: max-content;
+  min-width: max(148px, var(--anchor-width));
+  max-width: min(420px, var(--available-width));
+  display: flex;
+  flex-direction: column;
+}
+.ui-list {
+  overflow: auto;
+  outline: none;
+  overscroll-behavior: contain;
+}
+.ui-item,
+.wb-dialog .ui-list .wb-result {
+  cursor: pointer;
+  min-height: 29px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 9px;
+  overflow-wrap: anywhere;
+}
+.ui-item svg.lucide {
+  display: block;
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+.ui-item[data-selected] {
+  font-weight: 560;
+}
+.ui-item[data-disabled],
+.wb-pop [data-disabled] {
+  color: var(--faint);
+  cursor: default;
+}
+:is(.ui-item, .wb-result)[data-highlighted],
+.ui-list .wb-result:hover {
+  background: var(--hover);
+}
+.ui-filter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 31px;
+  padding: 0 8px;
+  color: var(--faint);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  flex: none;
+}
+.ui-filter input,
+.wb-dialog .ui-filter input {
+  padding: 5px 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+  width: 100%;
+}
+.ui-filter:focus-within {
+  border-color: var(--faint);
+}
+.ui-empty:not(:empty) {
+  padding: 10px;
+  color: var(--muted);
+}
+.wb-dialog .ui-list {
+  max-height: 50vh;
+}
+.wb-dialog .ui-list .wb-result {
+  align-items: flex-start;
+  gap: 2px;
+}
+.ui-list .wb-result small {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-tip {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: var(--small);
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: var(--shadow);
+}
+.ps-switch:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+:where(button, .ui-item, .ps-switch):not(:disabled):active {
+  filter: brightness(0.88);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-switch > span {
+    transition: none;
+  }
+}
+@media (pointer: coarse) {
+  .ui-item,
+  .ui-select,
+  .icon,
+  .wb-pop > button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}

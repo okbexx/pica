@@ -1,0 +1,28 @@
+{
+  "name": "@pica/desktop",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "productName": "Pica",
+  "main": "dist/main.mjs",
+  "exports": { "./contract": "./src/contract.ts" },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node launch.mjs",
+    "headless": "node launch.mjs --headless",
+    "test:e2e": "node build.mjs && node smoke.mjs && node voice-smoke.mjs && node native-smoke.mjs && node provider-smoke.mjs",
+    "test:native": "node build.mjs && node voice-smoke.mjs && node native-smoke.mjs"
+  },
+  "dependencies": {
+    "@pica/engine-adapter": "workspace:*",
+    "@t3tools/desktop": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/shared": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@xterm/xterm": "^6.0.0",
+    "electron": "catalog:",
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@t3tools/desktop",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": { "./preview/*": "./src/preview/*.ts" },
+  "dependencies": {
+    "@t3tools/contracts": "workspace:*",
+    "effect": "catalog:",
+    "electron": "catalog:",
+    "react-grab": "0.1.44"
+  }
+}

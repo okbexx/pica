@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["src/main.ts", "src/preload.ts", "src/pick.ts", "src/encoder.ts", "src/provider-preload.ts"]
+}

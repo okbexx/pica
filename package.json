@@ -1,0 +1,26 @@
+{
+  "name": "pica",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "pnpm --filter @pica/companion-protocol build && pnpm --filter @pica/relay build && pnpm --filter @pica/companion-client build && pnpm --filter @pica/product-store build && pnpm --filter @pica/engine-adapter build && pnpm --filter @pica/desktop build && pnpm --filter @pica/workbench build && pnpm --filter @pica/mobile build && pnpm site:build",
+    "site:build": "pnpm --filter @pica/site build",
+    "site:release": "pnpm --filter @pica/site run release",
+    "test": "node vendor/t3-engine/verify.mjs && pnpm --filter @pica/product-store test",
+    "test:e2e": "pnpm --filter @pica/engine-adapter test:e2e && pnpm --filter @pica/desktop test:e2e && pnpm test:keychain",
+    "test:keychain": "pnpm --filter @pica/engine-adapter test:keychain",
+    "desktop:dev": "pnpm build && node packages/desktop/launch.mjs",
+    "desktop:mac": "pnpm --filter @pica/engine-adapter build && pnpm --filter @pica/desktop build && pnpm --filter @pica/workbench build && node packages/desktop/mac/package.mjs",
+    "desktop:headless": "pnpm build && node packages/desktop/launch.mjs --headless",
+    "desktop:smoke": "pnpm build && node packages/desktop/smoke.mjs",
+    "daemon": "node packages/engine-adapter/dist/bin.mjs",
+    "audit:release": "node scripts/audit/scan.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

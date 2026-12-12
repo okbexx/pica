@@ -1,0 +1,23 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-electron/
+release/
+.vite/
+.turbo/
+*.tsbuildinfo
+
+# 本地运行时与秘密（绝不入库）
+.env
+.env.*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+
+# 系统与编辑器杂项
+.DS_Store
+Thumbs.db
+
+# 私有工作流与导入缓存
+.local/

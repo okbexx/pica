@@ -1,0 +1,25 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.11.1'
+    }
+}
+
+ext {
+    minSdkVersion = 28
+    compileSdkVersion = 36
+    targetSdkVersion = 36
+}
+
+subprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    plugins.withId('com.android.library') {
+        android.buildToolsVersion '36.0.0'
+    }
+}

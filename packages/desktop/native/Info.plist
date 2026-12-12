@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>org.pica.ade.voice</string>
+  <key>CFBundleName</key><string>Pica</string>
+  <key>NSMicrophoneUsageDescription</key><string>在你开始语音输入后采集麦克风声音，用于填写当前草稿。</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>在这台 Mac 上将语音转写为草稿文字。</string>
+</dict></plist>

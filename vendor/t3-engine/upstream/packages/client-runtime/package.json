@@ -1,0 +1,28 @@
+{
+  "name": "@t3tools/client-runtime",
+  "type": "module",
+  "exports": {
+    "./rpc/protocol": "./src/rpc/protocol.ts",
+    "./operations/commands": "./src/operations/commands.ts",
+    "./operations/threadTitle": "./src/operations/threadTitle.ts",
+    "./state/shellReducer": "./src/state/shellReducer.ts",
+    "./state/orchestrationV2Projection": "./src/state/orchestrationV2Projection.ts",
+    "./state/threadRequests": "./src/state/threadRequests.ts",
+    "./state/threadWorkflows": "./src/state/threadWorkflows.ts",
+    "./state/terminalSession": "./src/state/terminalSession.ts",
+    "./state/threadExecution": "./src/state/threadExecution.ts",
+    "./userMessage": "./src/userMessage.ts",
+    "./secretRequest": "./src/secretRequest.ts",
+    "./rpc/client": "./src/rpc/client.ts",
+    "./rpc/session": "./src/rpc/session.ts",
+    "./state/serverConfigProjection": "./src/state/serverConfigProjection.ts"
+  },
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "@t3tools/contracts": "workspace:*",
+    "effect": "catalog:",
+    "@t3tools/shared": "workspace:*",
+    "@effect/platform-node": "catalog:"
+  }
+}

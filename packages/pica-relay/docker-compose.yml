@@ -1,0 +1,17 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PICA_RELAY_PORT:-8787}:8787"
+    environment:
+      PICA_RELAY_ORIGINS: "${PICA_RELAY_ORIGINS:-https://localhost,capacitor://localhost}"
+    volumes:
+      - mail:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok ? 0 : 1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  mail:

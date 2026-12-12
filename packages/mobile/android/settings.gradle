@@ -1,0 +1,6 @@
+rootProject.name = 'Pica'
+include ':app'
+['android', 'app', 'network'].each { name ->
+    include ":capacitor-$name"
+    project(":capacitor-$name").projectDir = file("../node_modules/@capacitor/$name/" + (name == 'android' ? 'capacitor' : 'android'))
+}
