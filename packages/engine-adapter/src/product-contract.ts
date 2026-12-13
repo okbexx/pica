@@ -110,6 +110,11 @@ export const inputs = {
   companionApprove: z.strictObject({ id: key, fingerprint: key }),
   companionRevoke: z.strictObject({ id: key }),
   providerAccounts: z.strictObject({}),
+  providerInstall: z.discriminatedUnion("action", [
+    z.strictObject({ ...provider, action: z.literal("read") }),
+    z.strictObject({ ...provider, action: z.literal("start") }),
+    z.strictObject({ ...provider, action: z.literal("cancel"), operationId: key }),
+  ]),
   providerAuth: z.discriminatedUnion("action", [
     z.strictObject({ ...provider, action: z.literal("read") }),
     z.strictObject({ ...provider, action: z.literal("start"), methodId: key.optional() }),

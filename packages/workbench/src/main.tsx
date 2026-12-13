@@ -1,11 +1,13 @@
 /// <reference types="vite/client" />
-import { Command } from './ui/Command.tsx';
+import { defaultModel, diagnostic, modelItems, modelKey } from './models.ts';
+import { Command, type CommandGroup } from './ui/Command.tsx';
 import { fontSize } from './ui/typography.ts';
 import { MenuItem } from './ui/Controls.tsx';
 import { Combobox, Select } from './ui/Select.tsx';
 import { Sandbox } from './Sandbox.tsx';
 import { createRoot } from 'react-dom/client';
 import {
+  Component,
   useState,
   useEffect,
   useLayoutEffect,
@@ -17,6 +19,8 @@ import {
 } from 'react';
 import {
   ArrowRight,
+  Box,
+  Play,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -45,6 +49,7 @@ import {
   Split,
   matches,
   models,
+  workspaceStatus,
   effective,
   uid,
   useSaved,
@@ -79,7 +84,7 @@ function view<T>(path: string) {
   return load ? lazy(load as () => Promise<{ default: ComponentType<T> }>) : null;
 }
 const Product = view<ProductViewProps>('./product/ProductView.tsx'),
-  Settings = view<SettingsViewProps>('./settings/SettingsView.tsx');
+  Settings = view<SettingsViewProps & { showProviders: boolean }>('./settings/SettingsView.tsx');
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const pending = (row: Thread) => !!(row.pendingRuntimeRequest || row.hasActionableProposedPlan);
 const status = (row: Thread) =>
@@ -110,19 +115,19 @@ function App() {
   const [selected, select] = useSaved('location', { projectId: '', threadId: '' }),
     [product, toggleProduct] = useSaved('product', false),
     [demo, sample] = useState(false),
-    [settings, toggleSettings] = useState(false),
+    [settings, toggleSettings] = useState<boolean | 'providers'>(false),
     [modal, setModal] = useState('');
   const [width, setWidth] = useState(innerWidth),
     [left, setLeft] = useSaved('left', 224),
     [right, setRight] = useSaved('right', 558),
     [side, toggleSide] = useSaved('sidebar', true),
-    [panel, setPanel] = useSaved<Panel | null>('panel', 'preview');
+    [inspector, setInspector] = useState<{ threadId: string; panel: Panel }>();
   const [drawer, setDrawer] = useState(false),
     [fold, collapse] = useState(false),
     [intent, preview] = useState<PreviewIntent & { threadId: string }>(),
     [systemDark, changeDark] = useState(dark.matches);
   const [toast, notify] = useState(''),
-    report = useCallback((e: unknown) => notify(e instanceof Error ? e.message : String(e)), []);
+    report = useCallback((e: unknown) => notify(diagnostic(e instanceof Error ? e.message : String(e))), []);
   const [preferences, prefs] = useState<Preferences>(),
     [, updateDraft] = useState(0);
   const threads = shell?.threads ?? [],
@@ -143,13 +148,45 @@ function App() {
     t: Translate = (zh, en) => (locale === 'en' ? en : zh);
   const theme =
     preferences?.theme === 'system' ? (systemDark ? 'dark' : 'light') : (preferences?.theme ?? 'light');
+  const panel = inspector && inspector.threadId === threadId ? inspector.panel : null;
+  function setPanel(next: Panel | null, id = threadId) {
+    setInspector(next && id ? { threadId: id, panel: next } : undefined);
+  }
+  const openProviders = () => {
+    setModal('');
+    setDrawer(false);
+    toggleSettings('providers');
+  };
   const narrow = width < 940,
     visibleSide = narrow ? drawer : side,
     visiblePanel = !!thread && panel && (!narrow || drawer === false);
-  const repo = useRepo(
-    thread && project ? (thread.worktreePath ?? project.workspaceRoot) : undefined,
-    report,
-  );
+  const cwd = thread?.worktreePath ?? project?.workspaceRoot;
+  const [directory, check] = useState<{ cwd: string; status: string }>();
+  useEffect(() => {
+    if (!cwd || !project) return;
+    let live = true;
+    const refresh = async () => {
+      const status = await workspaceStatus(project, thread);
+      if (live) check({ cwd, status });
+    };
+    const focus = () => void refresh().catch(report);
+    focus();
+    window.addEventListener('focus', focus);
+    return () => {
+      live = false;
+      window.removeEventListener('focus', focus);
+    };
+  }, [cwd, project?.workspaceRoot, thread?.branch, online]);
+  const workspaceProblem =
+    !directory || directory.cwd !== cwd || directory.status === 'ready'
+      ? ''
+      : directory.status === 'missing'
+        ? t(
+            '工作目录已移动或删除，请恢复目录或打开其他项目。',
+            'Workspace missing. Restore it or open another project.',
+          )
+        : t('无法访问工作目录，请检查文件夹权限。', 'Check access permissions for the workspace.');
+  const repo = useRepo(thread && directory?.cwd === cwd && !workspaceProblem ? cwd : undefined, report);
   useEffect(() => {
     if (thread && !selected.threadId) select({ projectId: thread.projectId, threadId: thread.id });
   }, [thread, selected.threadId]);
@@ -167,7 +204,7 @@ function App() {
   const [locateRun, locate] = useState<string>();
   const openThread = useCallback((id: string, runId?: string) => {
     locate(runId);
-    if (runId && innerWidth < 940) setPanel(null);
+    if (runId && innerWidth < 940) setInspector(undefined);
     select({ threadId: id, projectId: '' });
     toggleProduct(false);
     toggleSettings(false);
@@ -175,8 +212,8 @@ function App() {
     collapse(false);
     setModal('');
   }, []);
-  const show = (next: Panel | null) => {
-    setPanel(next);
+  const show = (next: Panel | null, id = threadId) => {
+    setPanel(next, id);
     if (narrow) setDrawer(false);
   };
   function edit(id: string, change: (draft: Draft) => Draft) {
@@ -191,6 +228,12 @@ function App() {
       api.watchShell({}, setShell, report),
       api.watchConfig({}, setConfig, report),
       api.desktop.onConnection(connect),
+      api.desktop.onMenu((action) => {
+        sample(false);
+        setDrawer(false);
+        setModal(action === 'search' ? 'search' : '');
+        toggleSettings(action === 'settings');
+      }),
       api.desktop.onNotification((e) => {
         if (e.threadId) openThread(e.threadId);
       }),
@@ -209,10 +252,10 @@ function App() {
     if (online) refreshSettings().catch(report);
   }, [online, refreshSettings]);
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || !shell || !config || !preferences) return;
     const timeout = setTimeout(() => notify(''), 5600);
     return () => clearTimeout(timeout);
-  }, [toast]);
+  }, [toast, !!shell, !!config, !!preferences]);
   useEffect(() => {
     if (!threadId) return;
     return api.watchThread({ threadId }, detail, report);
@@ -239,6 +282,7 @@ function App() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.lang = locale;
+    root.dataset.platform = api.desktop.platform;
     root.dataset.theme = theme;
     if (!preferences) return;
     const p = preferences;
@@ -306,6 +350,8 @@ function App() {
   async function openProject() {
     const workspaceRoot = await api.desktop.chooseDirectory();
     if (!workspaceRoot) return;
+    if ((await api.desktop.workspaceStatus(workspaceRoot)) !== 'ready')
+      throw Error(t('无法访问此文件夹，请检查权限。', 'Check folder access permissions.'));
     const existing = projects.find((x) => x.workspaceRoot === workspaceRoot);
     if (existing) return choose(existing);
     const id = uid();
@@ -324,18 +370,16 @@ function App() {
     selection?: Thread['modelSelection'],
   ) {
     if (!project || !config) throw Error(t('请先打开项目', 'Open a project first'));
+    if ((await api.desktop.workspaceStatus(project.workspaceRoot)) !== 'ready')
+      throw Error(t('项目目录不存在或无法访问', 'Project folder missing or inaccessible'));
     const defaults = effective(config, project),
       list = models(config, project);
     const modelSelection =
-      selection ??
-      defaults.defaultModelSelection ??
-      thread?.modelSelection ??
-      (
-        list.find((x) => x.provider.status === 'ready' && x.model.isDefault) ??
-        list.find((x) => x.provider.status === 'ready') ??
-        list[0]
-      )?.selection;
-    if (!modelSelection) throw Error(t('请在设置中配置模型', 'Configure a model in Settings'));
+      selection ?? defaultModel(list, defaults.defaultModelSelection, thread?.modelSelection);
+    if (!modelSelection || !list.some((x) => x.rank && x.key === modelKey(modelSelection))) {
+      openProviders();
+      throw Error(t('请先配置可用模型', 'Configure an available model first'));
+    }
     const id = uid();
     await api.launchThread({
       threadId: id,
@@ -381,6 +425,7 @@ function App() {
       else if (command === 'thread.previous' || command === 'thread.next') {
         const items = threads.filter((x) => x.projectId === projectId),
           i = items.indexOf(thread);
+        if (!items.length) return;
         openThread(items[(i + (command === 'thread.next' ? 1 : -1) + items.length) % items.length]!.id);
       } else return;
       e.preventDefault();
@@ -405,6 +450,9 @@ function App() {
     return (
       <div className="wb-center drag">
         <Logo size={36} />
+        {(toast || connection === 'stopped') && (
+          <button onClick={() => location.reload()}>{t('重新加载工作台', 'Reload workspace')}</button>
+        )}
         {notice}
       </div>
     );
@@ -431,7 +479,7 @@ function App() {
       const id = threadId ?? (await launch());
       preview({ ...i, threadId: id });
       openThread(id);
-      show('preview');
+      show('preview', id);
     },
     appendDraft: async (text: string) => {
       const id = threadId ?? (await launch());
@@ -456,7 +504,8 @@ function App() {
           panel,
           show,
           git: () => setModal('git'),
-          settings: common.openSettings,
+          settings: openProviders,
+          workspaceProblem,
           online,
           repo,
         }
@@ -485,8 +534,10 @@ function App() {
       <PanelLeft />
     </Icon>
   );
+  const settingsShortcut = /mac/i.test(navigator.platform) ? '⌘ ,' : 'Ctrl ,';
   const experience = (
     <button className="wb-try" onClick={() => sample(true)}>
+      <Play />
       {t('30 秒体验', '30-second tour')}
     </button>
   );
@@ -543,16 +594,29 @@ function App() {
         </div>
       )}
       {settings && Settings ? (
-        <Settings {...base} />
+        <Settings {...base} showProviders={settings === 'providers'} />
       ) : !project ? (
-        <div className="wb-center drag">
-          <div className="wb-brand">
-            <Logo size={34} />
-            Pica
+        <main className="wb-center wb-welcome drag">
+          <Logo size={58} />
+          <h1>Pica</h1>
+          <p>{t('从一个项目开始，与 AI 一起开发。', 'Open a project and build with AI.')}</p>
+          <div className="wb-start">
+            {open}
+            {experience}
           </div>
-          {open}
-          {experience}
-        </div>
+          <div className="wb-hints">
+            {hint('commandPalette.toggle') && (
+              <span>
+                <kbd>{hint('commandPalette.toggle')}</kbd>
+                {t('命令面板', 'Command palette')}
+              </span>
+            )}
+            <span>
+              <kbd>{settingsShortcut}</kbd>
+              {t('设置', 'Settings')}
+            </span>
+          </div>
+        </main>
       ) : (
         <div className="wb-layout">
           {narrow && drawer && <div className="wb-scrim" onClick={close} />}
@@ -646,7 +710,7 @@ function App() {
                     <button className="wb-action" onClick={() => toggleSettings(true)}>
                       <SlidersHorizontal />
                       {t('设置', 'Settings')}
-                      <small>{/mac/i.test(navigator.platform) ? '⌘ ,' : 'Ctrl ,'}</small>
+                      <small>{settingsShortcut}</small>
                     </button>
                   )}
                 </footer>
@@ -704,9 +768,21 @@ function App() {
                       </>
                     )}
                   </header>
+                  {workspaceProblem && (
+                    <div className="wb-issue" role="alert">
+                      {workspaceProblem}
+                      <button onClick={() => openProject().catch(report)}>
+                        {t('打开项目', 'Open project')}
+                      </button>
+                    </div>
+                  )}
                   {!thread ? (
                     <div className="wb-center">
-                      <button className="primary" onClick={create}>
+                      <span className="wb-project-mark">
+                        <Folder />
+                        {project.title}
+                      </span>
+                      <button className="primary" disabled={!!workspaceProblem} onClick={create}>
                         <SquarePen />
                         {t('新建线程', 'New thread')}
                       </button>
@@ -714,7 +790,18 @@ function App() {
                   ) : (
                     active && (
                       <Context.Provider key={thread.id} value={workspace}>
-                        <Conversation />
+                        <Conversation>
+                          <span className="wb-project-mark">
+                            <Folder />
+                            {project.title}
+                            {(repo?.refName || thread.branch) && (
+                              <>
+                                <GitBranch />
+                                {repo?.refName || thread.branch}
+                              </>
+                            )}
+                          </span>
+                        </Conversation>
                         {!thread.archivedAt && <Composer />}
                       </Context.Provider>
                     )
@@ -750,9 +837,72 @@ function App() {
           {waiting.map(row)}
         </Dialog>
       )}
-      {modal === 'search' && <Find {...base} />}
+      {modal === 'search' && (
+        <Find
+          {...base}
+          chooseProject={choose}
+          commands={[
+            {
+              label: t('快捷操作', 'Quick actions'),
+              items: [
+                ...(project
+                  ? [
+                      {
+                        id: 'new',
+                        title: t('新建线程', 'New thread'),
+                        icon: SquarePen,
+                        detail: project.title,
+                        shortcut: hint('chat.new'),
+                        run: create,
+                      },
+                    ]
+                  : []),
+                {
+                  id: 'open',
+                  title: t('打开项目', 'Open project'),
+                  icon: FolderOpen,
+                  detail: t('选择本地文件夹', 'Choose a local folder'),
+                  run: () => openProject().catch(report),
+                },
+                {
+                  id: 'tour',
+                  title: t('30 秒体验', '30-second tour'),
+                  icon: Play,
+                  detail: t('临时样例项目', 'Sample project'),
+                  run: () => sample(true),
+                },
+              ],
+            },
+            {
+              label: t('设置', 'Settings'),
+              items: [
+                {
+                  id: 'preferences',
+                  title: t('系统设置', 'Settings'),
+                  icon: SlidersHorizontal,
+                  shortcut: settingsShortcut,
+                  run: () => toggleSettings(true),
+                },
+                {
+                  id: 'providers',
+                  title: t('模型与 Provider', 'Models & providers'),
+                  icon: Box,
+                  detail: t('账号、模型与收藏', 'Accounts, models and favorites'),
+                  run: openProviders,
+                },
+              ],
+            },
+          ]}
+        />
+      )}
       {(modal === 'new' || modal === 'worktree') && project && (
-        <NewThread forceWorktree={modal === 'worktree'} {...base} project={project} launch={launch} />
+        <NewThread
+          forceWorktree={modal === 'worktree'}
+          {...base}
+          project={project}
+          launch={launch}
+          openProviders={openProviders}
+        />
       )}
       {modal === 'rename' && thread && (
         <Dialog title={t('重命名', 'Rename')} close={close}>
@@ -771,7 +921,18 @@ function App() {
     </Suspense>
   );
 }
-function Find({ t, close, shell, openThread, report }: SettingsViewProps) {
+function Find({
+  t,
+  close,
+  shell,
+  openThread,
+  report,
+  chooseProject,
+  commands,
+}: SettingsViewProps & {
+  chooseProject: (project: Project) => void;
+  commands: CommandGroup[];
+}) {
   const [query, search] = useState(''),
     [results, set] = useState<Awaited<ReturnType<typeof api.searchThreads>>['matches']>([]);
   useEffect(() => {
@@ -791,23 +952,47 @@ function Find({ t, close, shell, openThread, report }: SettingsViewProps) {
       clearTimeout(id);
     };
   }, [query]);
-  const items = shell.threads.flatMap((x) => {
-    const hit = results.find((y) => y.threadId === x.id),
-      project = shell.projects.find((p) => p.id === x.projectId);
-    return hit || `${project?.title} ${x.title}`.toLowerCase().includes(query.toLowerCase())
-      ? [{ id: x.id, title: x.title, detail: hit?.snippet ?? project?.title }]
-      : [];
+  const term = query.trim().toLowerCase();
+  const matches = (...fields: (string | undefined)[]) => fields.join(' ').toLowerCase().includes(term);
+  const projects = new Map(shell.projects.map((p) => [p.id, p.title]));
+  const byProject = Map.groupBy(shell.threads, (x) => x.projectId);
+  const snippets = new Map(results.map((y) => [y.threadId, y.snippet]));
+  const threads = shell.threads.flatMap((x) => {
+    const project = projects.get(x.projectId);
+    if (!snippets.has(x.id) && !matches(project, x.title)) return [];
+    return [
+      {
+        id: 'thread-' + x.id,
+        icon: MessageSquare,
+        title: x.title,
+        detail: snippets.get(x.id) ?? project,
+        run: () => openThread(x.id),
+      },
+    ];
   });
-  return (
-    <Command
-      t={t}
-      close={close}
-      query={query}
-      search={search}
-      items={items}
-      choose={(id) => openThread(id)}
-    />
-  );
+  const groups: CommandGroup[] = [
+    { label: t('线程', 'Threads'), items: threads },
+    {
+      label: t('项目', 'Projects'),
+      items: shell.projects
+        .filter((p) => matches(p.title))
+        .map((p) => {
+          const count = byProject.get(p.id)?.length ?? 0;
+          return {
+            id: 'project-' + p.id,
+            title: p.title,
+            icon: Folder,
+            detail: t(`${count} 个线程`, `${count} ${count === 1 ? 'thread' : 'threads'}`),
+            run: () => chooseProject(p),
+          };
+        }),
+    },
+    ...commands.map((group) => ({
+      ...group,
+      items: group.items.filter((x) => matches(group.label, x.title, x.detail)),
+    })),
+  ];
+  return <Command t={t} close={close} query={query} search={search} groups={groups} />;
 }
 function NewThread({
   project,
@@ -818,7 +1003,9 @@ function NewThread({
   report,
   launch,
   forceWorktree,
+  openProviders,
 }: SettingsViewProps & {
+  openProviders: () => void;
   project: Project;
   forceWorktree: boolean;
   launch: (
@@ -829,7 +1016,10 @@ function NewThread({
 }) {
   const defaults = effective(config, project),
     list = models(config, project),
-    preferred = defaults.defaultModelSelection ?? thread?.modelSelection;
+    preferred = defaultModel(list, defaults.defaultModelSelection, thread?.modelSelection);
+  const [chosen, choose] = useState<string>();
+  const selected = chosen ?? (preferred ? modelKey(preferred) : '');
+  const entry = list.find((x) => x.key === selected && x.rank);
   const [refs, set] = useState<Awaited<ReturnType<typeof api.listRefs>>['refs']>([]),
     [worktree, mode] = useState(forceWorktree || defaults.defaultThreadEnvMode === 'worktree'),
     [busy, wait] = useState(false);
@@ -840,11 +1030,6 @@ function NewThread({
         .then((x) => set(x.refs))
         .catch(report);
   }, [worktree]);
-  const defaultIndex = list.findIndex((x) =>
-    preferred
-      ? x.selection.instanceId === preferred.instanceId && x.selection.model === preferred.model
-      : x.provider.status === 'ready' && x.model.isDefault,
-  );
   return (
     <Dialog title={t('新建线程', 'New thread')} close={close}>
       <form
@@ -852,11 +1037,9 @@ function NewThread({
           e.preventDefault();
           const data = new FormData(e.currentTarget),
             branch = String(data.get('branch') ?? '').trim(),
-            title = String(data.get('title')).trim() || t('新线程', 'New thread'),
-            index = Number(data.get('model'));
-          const selection =
-            index === defaultIndex && preferred ? preferred : (list[index]?.selection ?? preferred);
-          if (!selection) return report(t('请先在设置中配置模型', 'Configure a model in Settings'));
+            title = String(data.get('title')).trim() || t('新线程', 'New thread');
+          if (!entry || busy) return;
+          const selection = preferred && modelKey(preferred) === entry.key ? preferred : entry.selection;
           wait(true);
           launch(
             worktree
@@ -875,19 +1058,7 @@ function NewThread({
         }}
       >
         <input name="title" placeholder={t('线程名称（可选）', 'Thread title (optional)')} />
-        <Combobox
-          name="model"
-          label={t('模型', 'Model')}
-          defaultValue={String(Math.max(0, defaultIndex))}
-          items={
-            !list.length && preferred
-              ? [{ value: '0', label: preferred.model }]
-              : list.map((x, i) => ({
-                  value: String(i),
-                  label: `${x.provider.displayName ?? x.provider.instanceId} · ${x.model.name}`,
-                }))
-          }
-        />
+        <Combobox label={t('模型', 'Model')} value={selected} items={modelItems(list, t)} onChange={choose} />
         <Select
           label={t('工作位置', 'Workspace')}
           value={worktree ? 'worktree' : 'root'}
@@ -910,7 +1081,12 @@ function NewThread({
             <input name="branch" placeholder={t('新分支名（可选）', 'New branch (optional)')} />
           </>
         )}
-        <button className="primary" disabled={busy || (worktree && !refs.length)}>
+        {!entry && (
+          <button type="button" onClick={openProviders}>
+            {t('请选择可用模型或前往模型设置', 'Select an available model or open model settings')} ↗
+          </button>
+        )}
+        <button className="primary" disabled={!entry || busy || (worktree && !refs.length)}>
           {t('创建', 'Create')}
           <ArrowRight />
         </button>
@@ -918,4 +1094,23 @@ function NewThread({
     </Dialog>
   );
 }
-createRoot(document.getElementById('root')!).render(<App />);
+class WorkbenchBoundary extends Component {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    if (!this.state.failed) return <App />;
+    const en = document.documentElement.lang === 'en';
+    return (
+      <div className="wb-center drag" role="alert">
+        <Logo />
+        {en ? 'The workspace could not be displayed.' : '工作台显示异常'}
+        <button className="primary" onClick={() => location.reload()}>
+          {en ? 'Reload workspace' : '重新加载工作台'}
+        </button>
+      </div>
+    );
+  }
+}
+createRoot(document.getElementById('root')!).render(<WorkbenchBoundary />);

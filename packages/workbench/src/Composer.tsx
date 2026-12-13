@@ -1,5 +1,6 @@
 import { MenuItem } from './ui/Controls.tsx';
-import { Combobox, Select } from './ui/Select.tsx';
+import { ModelPicker } from './ui/ModelPicker.tsx';
+import { Select } from './ui/Select.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
@@ -15,7 +16,8 @@ import {
   AudioLines,
   ChartPie,
 } from 'lucide-react';
-import { api, models, Icon, Menu, uid, useDesk, type Draft } from './ui.tsx';
+import { diagnostic, modelKey, providerProblem } from './models.ts';
+import { api, models, workspaceStatus, Icon, Menu, uid, useDesk, type Draft } from './ui.tsx';
 import type { Thread } from './shared.ts';
 function Queue() {
   const {
@@ -71,12 +73,14 @@ function Queue() {
   );
 }
 function Model() {
-  const { thread, project, config, report, t, settings } = useDesk();
+  const { thread, project, config, report, t } = useDesk();
   const list = models(config, project),
     selected = thread.modelSelection,
     active = list.find(
       (x) => x.selection.instanceId === selected.instanceId && x.selection.model === selected.model,
     );
+  const issue = active ? providerProblem(active.provider, t) : t('模型不可用', 'Model unavailable');
+  const name = active?.model.shortName ?? active?.model.name ?? selected.model;
   const choices = active?.model.capabilities?.optionDescriptors?.filter((o) => o.type === 'select');
   const level = choices?.find((o) => /reason|effort|thinking/i.test(o.id));
   const current =
@@ -88,32 +92,7 @@ function Model() {
   }
   return (
     <>
-      {list.length ? (
-        <Combobox
-          className="wb-model"
-          label={t('模型', 'Model')}
-          value={String(active ? list.indexOf(active) : -1)}
-          display={active?.model.shortName ?? active?.model.name ?? selected.model}
-          items={list.map(({ model, provider }, i) => ({
-            value: String(i),
-            label: `${model.name} · ${provider.displayName ?? provider.instanceId}`,
-          }))}
-          onChange={(v) => change(list[Number(v)]!.selection)}
-        />
-      ) : (
-        <Menu
-          label={t('模型', 'Model')}
-          styleName="wb-model"
-          trigger={
-            <>
-              <b>{selected.model}</b>
-              <ChevronDown />
-            </>
-          }
-        >
-          <MenuItem onClick={settings}>{t('设置模型', 'Configure models')}</MenuItem>
-        </Menu>
-      )}
+      <ModelPicker list={list} name={name} issue={issue} change={change} />
       {level && level.options.length > 0 && (
         <Select
           className="wb-level"
@@ -253,7 +232,26 @@ function Voice() {
   );
 }
 export function Composer() {
-  const { thread, draft: d, edit, state, cwd, t, preferences, report, online } = useDesk();
+  const {
+    thread,
+    draft: d,
+    edit,
+    state,
+    cwd,
+    t,
+    preferences,
+    report,
+    online,
+    config,
+    project,
+    settings,
+    workspaceProblem,
+  } = useDesk();
+  const selected = thread.modelSelection;
+  const provider = config.providers.find((p) => p.instanceId === selected.instanceId);
+  const entry = models(config, project).find((x) => x.key === modelKey(selected));
+  const [failure, fail] = useState('');
+  useEffect(() => fail(''), [selected.instanceId, selected.model, provider?.checkedAt]);
   const field = useRef<HTMLTextAreaElement>(null);
   const [busy, wait] = useState(false),
     [paths, results] = useState<string[]>([]),
@@ -330,12 +328,29 @@ export function Composer() {
         );
       }) ?? [],
   );
-  const enabled = online && !busy && !!(d.text.trim() || chips.length),
+  const enabled = online && !workspaceProblem && !busy && !!(d.text.trim() || chips.length),
     mode = preferences.followUpBehavior;
   async function send(dispatchMode: 'auto' | 'queue' | 'steer' = running ? mode : 'auto') {
     if (!enabled) return;
+    if (!entry?.rank) {
+      const issue = provider && providerProblem(provider, t);
+      fail(
+        issue && provider
+          ? diagnostic(provider.unavailableReason ?? provider.message ?? issue)
+          : t(
+              '当前模型已停用或不在可用列表中，请重新选择。',
+              'This model is no longer available. Choose another.',
+            ),
+      );
+      return;
+    }
     wait(true);
+    fail('');
     try {
+      if ((await workspaceStatus(project, thread)) !== 'ready') {
+        report(t('工作目录不存在或无法访问，请检查文件夹权限。', 'Workspace missing or inaccessible.'));
+        return;
+      }
       const message = await api.composeMessage(d);
       await api.startThreadTurn({
         threadId,
@@ -354,7 +369,7 @@ export function Composer() {
       }));
       move(0);
     } catch (e) {
-      report(e);
+      fail(diagnostic(e instanceof Error ? e.message : String(e)));
     } finally {
       wait(false);
       focus();
@@ -363,6 +378,12 @@ export function Composer() {
   return (
     <div className="wb-compose-wrap">
       <Queue />
+      {failure && (
+        <div role="alert" className="wb-issue">
+          {failure}
+          <button onClick={settings}>{t('模型与 Provider', 'Models & providers')} ↗</button>
+        </div>
+      )}
       <div className="wb-composer">
         {paths.length > 0 && (
           <div className="wb-match">

@@ -4,13 +4,13 @@
 
 ## 本次摘取
 
-[清单](manifest.json) 包含 18 个工作区包，共 771 个文件。入口可达的 752 个 TypeScript 文件和模型元数据 JSON 之外，还有 18 份工作区包描述。695 个文件与该提交逐字节相同。76 处差异包括全部包描述和 58 个源码文件。
+[清单](manifest.json) 包含 18 个工作区包，共 771 个文件。入口可达的 752 个 TypeScript 文件和模型元数据 JSON 之外，还有 18 份工作区包描述。693 个文件与该提交逐字节相同。重新登记后的 78 处差异包含 18 个包描述和 60 个源码文件，圈点语言调整涉及其中 2 个已适配文件。
 
 | 范围 | 保留与调整 |
 | --- | --- |
 | `apps/server` | 保留 Provider、编排 V2、命令回执、EffectWorker、持久化、PTY、Git、工作树、检查点、设置、预览和 MCP。62 条迁移沿用原文。`config.ts` 使用独立状态目录和 `orchestration.sqlite`，`serverOwnership.ts` 使用 Pica 的占用提示。 |
 | `packages/client-runtime` | 原样保留线程与项目操作、消息展示、队列、运行态、审批与问题、密文请求、项目树与线程增量投影、终端缓冲和配置投影。`rpc/protocol.ts` 对齐 `LocalWsRpcGroup`。`rpc/session.ts` 改用 Node WebSocket 的认证请求头，保留心跳、初始同步和配置回放。`rpc/client.ts` 和 `connection/model.ts` 只保留本机会话所需的请求和错误类型。 |
-| `apps/desktop/src/preview` | `Manager.ts` 保留选取会话、导航取消、捕获重试和区域裁剪，按单个 `WebContentsView` 缩小生命周期。`GuestProtocol.ts` 与 `PickPreload.ts` 保留圈点与鼠标导航，剔除录制、按键上报和通行密钥。捕获前隐藏选择器浮签，避免标签被局部截图截断。用户提交时在访客自己的 JS 世界执行 `react-grab` 原语，仅读取可序列化的 DOM 和源码线索。键盘、样式和载荷校验文件保留原文。 |
+| `apps/desktop/src/preview` | `Manager.ts` 保留选取会话、导航取消、捕获重试和区域裁剪，按单个 `WebContentsView` 缩小生命周期。`GuestProtocol.ts` 与 `PickPreload.ts` 保留圈点与鼠标导航，剔除录制、按键上报和通行密钥。每次启动圈点时从工作台传入 `zh-CN` 或 `en`，同步工具条、批注与样式编辑器的语言。捕获前隐藏选择器浮签，避免标签被局部截图截断。用户提交时在访客自己的 JS 世界执行 `react-grab` 原语，仅读取可序列化的 DOM 和源码线索。键盘、样式和载荷校验文件保留原文。 |
 | 工作台服务 | `ws.ts` 与本地方法组接入现有键位与配置、项目搜索、Git 与 PR、上传、预览事件与端口发现。`WorkspaceFileSystem.ts` 限定工作区相对路径，沿用真实路径和符号链接检查。`packages/engine-adapter` 复用上游上传签名与流式保存，另要求宿主认证。`packages/desktop` 的两套预载各自独立，主窗口只可调用显式列举的方法。 |
 | 回合上下文 | `RunExecutionService.ts` 在真实发送边界调用宿主，`ProviderAdapter.ts` 分开携带内置指令、不可信项目资料与网关允许的工具名。`Orchestrator.ts` 的首次派单和后续追问都记录完整的模型选择。`providerPolicy.ts` 将未指定的权限默认为需审批。Codex 使用原生 `additionalContext`，压缩时不重放一次性任务。Claude 用 `UserPromptSubmit`，OpenCode 用系统提示和合成块，ACP 与 Muse 使用独立内容块。Pi 扩展在 `before_agent_start` 通过原线程凭据按会话领取一次，Cursor 仅能通过本次发送的只读工具按需取资料。 |
 | 定时任务与交付 | `scheduledTask.ts`、`Schedule.ts`、`ScheduledTaskService.ts` 沿用原任务 JSON 与调度器，以 `effect/Cron` 计算本地五段表达式。宿主收到派发回执，产品库只保存定位信息和派发结果，终态查询原运行投影。`GitVcsDriverCore.ts` 导出既有工作树路径解析，合并使用原生 `GitVcsDriver.execute`。预览与执行共用 `resolvePushTarget`。`SourceControlProviderRegistry.ts` 允许交付前绕过托管识别缓存。`GitManager.ts` 核对确认过的来源、推送目标和 PR 基线。 |

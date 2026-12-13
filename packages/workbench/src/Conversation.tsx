@@ -11,6 +11,7 @@ import {
   ChevronRight,
   MessageSquarePlus,
 } from 'lucide-react';
+import { diagnostic, providerProblem } from './models.ts';
 import { api, Icon, Logo, useDesk } from './ui.tsx';
 import type { ThreadState } from './shared.ts';
 import { Delivery } from './Git.tsx';
@@ -260,6 +261,37 @@ function Plan({ id }: { id: string }) {
     </div>
   );
 }
+function Failure({ message, runId, code }: { message: string; runId?: string | null; code?: string | null }) {
+  const { state, config, settings, t, thread } = useDesk();
+  const run = state.projection.runs.find((x) => x.id === runId);
+  const id = run?.providerInstanceId ?? thread.modelSelection.instanceId;
+  const provider = config.providers.find((p) => p.instanceId === id);
+  const generic =
+    !message ||
+    /^(?:Provider turn failed\.?|The provider (?:could not start|session could not be opened)|模型服务未完成本次请求)/i.test(
+      message,
+    );
+  const problem = provider && providerProblem(provider, t);
+  const reason =
+    generic && provider && problem
+      ? (provider.unavailableReason ?? provider.message ?? problem)
+      : generic
+        ? t(
+            '模型服务未完成请求，请检查登录、模型权限和连接后重试。',
+            'Check sign-in, model access and connectivity, then retry.',
+          )
+        : message;
+  return (
+    <div className="wb-issue" data-run={runId}>
+      <strong>{provider?.displayName ?? id}</strong>
+      <span>
+        {diagnostic(reason)}
+        {code && !reason.includes(code) ? ` (${diagnostic(code)})` : ''}
+      </span>
+      <button onClick={settings}>{t('模型与 Provider', 'Models & providers')} ↗</button>
+    </div>
+  );
+}
 function Timeline() {
   const { state, show, t, thread, cwd } = useDesk();
   const { projection: p, messages } = state;
@@ -299,7 +331,9 @@ function Timeline() {
       rows.push(
         <button className="wb-file" key={item.id} onClick={() => show('diff')}>
           <FileCode2 />
-          <span>{item.fileName.startsWith(`${cwd}/`) ? item.fileName.slice(cwd.length + 1) : item.fileName}</span>
+          <span>
+            {item.fileName.startsWith(`${cwd}/`) ? item.fileName.slice(cwd.length + 1) : item.fileName}
+          </span>
           {item.additions !== undefined && `+${item.additions}`}{' '}
           <small>{item.deletions !== undefined && `−${item.deletions}`}</small>
           <ChevronRight />
@@ -314,11 +348,9 @@ function Timeline() {
       );
     if (item.type === 'error')
       rows.push(
-        <p key={item.id} className="wb-error" data-run={item.runId}>
-          {item.failure.message}
-        </p>,
+        <Failure key={item.id} message={item.failure.message} runId={item.runId} code={item.failure.code} />,
       );
-    if (item.type === 'system_notice') rows.push(<small key={item.id}>{item.message}</small>);
+    if (item.type === 'system_notice') rows.push(<small key={item.id}>{diagnostic(item.message)}</small>);
   }
   flush();
   for (const m of messages)
@@ -327,9 +359,10 @@ function Timeline() {
   return (
     <>
       {rows}
-      {thread.lastError && !p.visibleTurnItems.some(({ item }) => item.type === 'error') && (
-        <p className="wb-error">{thread.lastError}</p>
-      )}
+      {thread.lastError &&
+        !p.visibleTurnItems.some(
+          ({ item }) => item.type === 'error' && item.runId === thread.latestRunId,
+        ) && <Failure message={thread.lastError} runId={thread.latestRunId} />}
       {!!state.queue.activeRun && <span className="wb-progress">{t('进行中', 'Working')}</span>}
     </>
   );
@@ -555,7 +588,7 @@ function Requests() {
     </>
   );
 }
-export function Conversation() {
+export function Conversation({children}: {children: ReactNode}) {
   const { state, thread, t, locateRun, located } = useDesk();
   const scroll = useRef<HTMLDivElement>(null),
     [pinned, pin] = useState(true);
@@ -582,6 +615,7 @@ export function Conversation() {
   const last = state.messages.findLast((x) => x.role === 'assistant' && !x.streaming);
   return (
     <div className="wb-feed">
+      {!thread.latestRunId && !state.messages.length && !state.projection.visibleTurnItems.length && children}
       <div
         ref={scroll}
         className="wb-scroller"

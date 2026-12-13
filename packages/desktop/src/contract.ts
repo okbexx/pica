@@ -31,7 +31,7 @@ export const streams = [
 ] as const satisfies readonly (keyof EngineClient)[];
 export const previewCommands = ['focus', 'resize', 'navigate', 'back', 'forward', 'reload', 'pick', 'cancelPick', 'capture', 'release', 'show', 'hide',
   'startRecording', 'stopRecording', 'cancelRecording'] as const;
-export const desktopCommands = ['chooseDirectory', 'chooseImages', 'chooseAttachments', 'importHistory', 'setConnectorToken', 'notify', 'showWindow', 'quit',
+export const desktopCommands = ['workspaceStatus', 'openExternal', 'chooseDirectory', 'chooseImages', 'chooseAttachments', 'importHistory', 'setConnectorToken', 'notify', 'showWindow', 'quit',
   'systemInfo', 'clearCache', 'exportDiagnostics', 'exportBookHtml', 'copyBookMarkdown', 'licenses', 'exportChromiumLicenses', 'installCli', 'uninstallCli',
   'voiceInfo', 'startVoice', 'stopVoice', 'cancelVoice', 'openProviderDialog'] as const;
 export const sandboxCommands = ['open', 'apply', 'decide', 'close'] as const;
@@ -65,7 +65,7 @@ export interface PreviewHost {
   back(input: PreviewTarget): Promise<void>;
   forward(input: PreviewTarget): Promise<void>;
   reload(input: PreviewTarget): Promise<void>;
-  pick(input: PreviewTarget): Promise<PreviewAnnotationSubmissionResult | null>;
+  pick(input: PreviewTarget & { locale: 'zh-CN' | 'en' }): Promise<PreviewAnnotationSubmissionResult | null>;
   cancelPick(input: PreviewTarget): Promise<void>;
   capture(input: PreviewTarget): Promise<Capture>;
   startRecording(input: PreviewTarget): Promise<Recording>;
@@ -106,6 +106,10 @@ export type ProviderDialog = {
   theme?: 'light' | 'dark' | 'system';
 };
 export interface DesktopHost {
+  workspaceStatus(path: string): Promise<'ready' | 'missing' | 'denied'>;
+  openExternal(url: string): Promise<void>;
+  onMenu(listener: Listener<'settings' | 'search'>): Cancel;
+  readonly platform: string;
   openProviderDialog(input: ProviderDialog): Promise<'completed' | 'cancelled'>;
   systemInfo(): Promise<SystemInfo>;
   clearCache(): Promise<{ beforeBytes: number; afterBytes: number }>;

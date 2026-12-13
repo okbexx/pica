@@ -4,6 +4,8 @@ import { join, resolve, sep } from 'node:path';
 import { mkdirSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { prepareDirectory } from '../../engine-adapter/src/paths.ts';
+import { installMenu } from './menu.ts';
+import { installShellEnvironment } from './shell-environment.ts';
 import { DesktopDaemon } from './daemon.ts';
 import { installBridge } from './ipc.ts';
 import { denyPermissions } from './sessions.ts';
@@ -70,18 +72,25 @@ export async function startDesktop(options: { directory?: string; headless?: boo
   process.once('SIGINT', quit);
   process.once('SIGTERM', quit);
   try {
-    await app.whenReady();
+    await Promise.all([app.whenReady(), installShellEnvironment()]);
+    if (quitting) return;
     if (options.headless || options.hidden) app.dock?.hide();
     await daemon.start();
+    if (quitting) return;
     if (options.headless) return { daemon };
     const entry = entryPoint(options.devUrl);
     if (entry === origin) serveWorkbench();
-    window = new BrowserWindow({ title: 'Pica', width: 1440, height: 900, show: false, webPreferences: {
+    window = new BrowserWindow({ title: 'Pica', width: 1440, height: 900, minWidth: 640, minHeight: 460, show: false,
+      ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 19 } } : {}),
+      webPreferences: {
       preload: join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true,
       nodeIntegration: false, webviewTag: false, webSecurity: true, navigateOnDragDrop: false,
     } });
+    installMenu(window, show);
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    window.webContents.on('will-navigate', e => e.preventDefault());
+    window.webContents.on('will-navigate', event => {
+      if (event.url !== entry) event.preventDefault();
+    });
     window.webContents.on('will-redirect', e => e.preventDefault());
     denyPermissions(window.webContents.session);
     window.on('close', e => {
@@ -96,6 +105,7 @@ export async function startDesktop(options: { directory?: string; headless?: boo
     return { daemon, window };
   } catch (error) {
     await daemon.stop();
+    if (quitting) return;
     throw error;
   }
 }

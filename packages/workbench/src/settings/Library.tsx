@@ -1,3 +1,4 @@
+import { History, ArrowUpRight, Notebook, Plus } from 'lucide-react';
 import { Combobox } from '../ui/Select.tsx';
 import { useState, useEffect } from 'react';
 import { uid } from '../ui.tsx';
@@ -34,7 +35,12 @@ export function Library({ memory = false }: { memory?: boolean }) {
   const label = memory
     ? t('项目记忆', 'Project memory')
     : t('从独立副本导入历史', 'Import history from a copy');
-  if (!fuzzy([label, memory ? '' : 'T3 Code Codex Claude', ...items.map((i) => i.title)].join(' '), query))
+  if (
+    !fuzzy(
+      [label, memory ? '' : 'T3 Code SQLite Codex Claude 历史导入', ...items.map((i) => i.title)].join(' '),
+      query,
+    )
+  )
     return null;
   async function load(source: ProductInput['importHistory']['source'], sourceProjectId?: string) {
     try {
@@ -51,13 +57,17 @@ export function Library({ memory = false }: { memory?: boolean }) {
     }
   }
   return (
-    <div className="ps-block">
+    <div className="ps-block ps-library">
       <h2>
+        {memory ? <Notebook /> : <History />}
         {label} <small>{project?.title}</small>
       </h2>
       {memory ? (
-        <details>
-          <summary>{t('添加记忆', 'Add memory')}</summary>
+        <details className="ps-add">
+          <summary>
+            <Plus />
+            {t('添加记忆', 'Add memory')}
+          </summary>
           <form
             onSubmit={async (e) => {
               const f = formValues(e),
@@ -66,16 +76,22 @@ export function Library({ memory = false }: { memory?: boolean }) {
                 form.reset();
             }}
           >
-            <input required name="title" placeholder={t('标题', 'Title')} />
-            <textarea required name="body" />
+            <label className="ps-control ps-wide">
+              {t('标题', 'Title')}
+              <input required name="title" />
+            </label>
+            <label className="ps-control ps-wide">
+              {t('内容', 'Content')}
+              <textarea required name="body" />
+            </label>
             <button>{t('保存', 'Save')}</button>
           </form>
         </details>
       ) : (
-        <div className="ps-inline">
+        <div className="ps-inline ps-import">
           {(['t3', 'codex', 'claude'] as const).map((source, i) => (
             <button key={source} onClick={() => load(source)}>
-              {['T3 Code', 'Codex', 'Claude'][i]} ↗
+              {['T3 Code', 'Codex', 'Claude'][i]} <ArrowUpRight />
             </button>
           ))}
           {!!choices.length && (
@@ -100,6 +116,7 @@ export function Library({ memory = false }: { memory?: boolean }) {
           <div className="ps-inline">
             <input
               type="search"
+              aria-label={t('检索标题和正文', 'Search titles and content')}
               placeholder={t('检索标题和正文', 'Search titles and content')}
               value={term}
               onChange={(e) => find(e.target.value)}
@@ -127,7 +144,11 @@ export function Library({ memory = false }: { memory?: boolean }) {
                     >
                       {i.title}
                     </button>
-                    <small>{i.source}</small>
+                    {!memory && (
+                      <small>
+                        {i.source === 't3' ? 'T3 Code' : i.source === 'codex' ? 'Codex' : 'Claude'}
+                      </small>
+                    )}
                   </span>
                   <button onClick={() => edit({ type: 'entry.archive', id: i.id, archived: !archive })}>
                     {archive ? t('恢复', 'Restore') : t('归档', 'Archive')}

@@ -309,7 +309,7 @@ export function Preview({ intent }: { intent: PreviewIntent | undefined }) {
     if (picking) return preview.cancelPick(target);
     pick(true);
     try {
-      const result = await preview.pick(target);
+      const result = await preview.pick({ ...target, locale: preferences.locale });
       if (result) {
         edit((d) => ({ ...d, annotations: [...(d.annotations ?? []), result.annotation] }));
         if (result.screenshotFailed)

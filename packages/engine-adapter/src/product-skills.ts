@@ -183,6 +183,9 @@ export function projectTurnContext(store: ProductStore): ProjectTurnContext["Ser
       child ? lineage.parentThreadId : null,
       user,
     );
+    // 默认的纠偏开关、空记忆与角色模板都不构成直连请求的附加指令。
+    if (data.preset.id === "direct" && !child && !skill && !data.rules.length && !data.contract &&
+        !data.definition.trim() && !data.memory?.length && !data.checks.length) return;
     const instructions = [guidance];
     const tools: string[] = [];
     if (skill === "pica-bootstrap-product" || skill === "pica-sync-drift") {

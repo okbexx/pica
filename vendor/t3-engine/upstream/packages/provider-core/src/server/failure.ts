@@ -29,7 +29,23 @@ export class ContextHandoffBudgetError extends Schema.TaggedError<ContextHandoff
 export const MAX_PROVIDER_FAILURE_MESSAGE_LENGTH = 4_096;
 export const MAX_PROVIDER_FAILURE_CODE_LENGTH = 128;
 
-const DEFAULT_PROVIDER_FAILURE_MESSAGE = "Provider turn failed.";
+const DEFAULT_PROVIDER_FAILURE_MESSAGE = "模型服务未完成本次请求，请检查模型设置和连接后重试。";
+
+// 驱动经常将启动错误包在多层 Effect Cause 内。只从原始错误提取已知原因，不转发命令、环境或响应正文。
+function knownFailure(cause: unknown): string | undefined {
+  const text = typeof cause === "string" ? cause :
+    [stringField(cause, "code"), stringField(cause, "detail"), stringField(cause, "message")].join(" ");
+  if (/\b(?:ENOENT|ENOTDIR)\b|not found on PATH|not installed|executable not found/i.test(text))
+    return "找不到模型命令或工作目录，请检查安装、可执行文件路径和项目目录。";
+  if (/\b(?:EACCES|EPERM)\b|permission denied/i.test(text)) return "无法执行模型命令或访问工作目录，请检查权限。";
+  if (/\b(?:401|403|unauthori[sz]ed|unauthenticated|forbidden)\b|not (?:logged|signed) in|invalid api key|authentication (?:failed|required)/i.test(text))
+    return "模型服务拒绝了访问，请重新登录或检查密钥和模型权限。";
+  if (/\b(?:429|rate limit|quota exceeded)\b/i.test(text)) return "模型服务已限流或额度不足，请检查用量后重试。";
+  if (/\b(?:ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EHOSTUNREACH)\b|timed out|fetch failed/i.test(text))
+    return "无法连接模型服务，请检查网络、代理和服务地址。";
+  if (/\b(?:ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|ERR_DLOPEN_FAILED)\b/.test(text)) return "模型驱动依赖缺失或无法加载，请重新安装 Pica。";
+  return undefined;
+}
 
 /** Translate known categories without exposing arbitrary provider defect text. */
 function causeMessage(cause: unknown): string | undefined {
@@ -42,6 +58,8 @@ function causeMessage(cause: unknown): string | undefined {
         cause = Cause.squash(cause);
         continue;
       }
+      const reason = knownFailure(cause);
+      if (reason) return reason;
       if (typeof cause !== "object") break;
       switch ((cause as Record<string, unknown>)._tag) {
         case "ContextHandoffBudgetError":
@@ -49,7 +67,7 @@ function causeMessage(cause: unknown): string | undefined {
         case "ClaudeBackgroundWorkBlocksQueryReplacementError":
           return stringField(cause, "message");
         case "ContextHandoffDeliveryUncertainError":
-          return "T3 could not confirm whether conversation history reached the provider. Retry the turn to recover the session.";
+          return "Pica could not confirm whether conversation history reached the provider. Retry the turn to recover the session.";
         case "ProviderAdapterTurnStartError":
           message =
             "The provider could not start this turn. Retry the turn; if it keeps failing, check the provider setup and server logs.";
@@ -58,6 +76,13 @@ function causeMessage(cause: unknown): string | undefined {
           message =
             "The provider event stream closed unexpectedly. Retry the turn; if it keeps failing, check the provider and server logs.";
           break;
+        case "ProviderSetupError":
+        case "ProviderAdapterProtocolError":
+          message = stringField(cause, "detail") ?? message;
+          break;
+        case "ThreadManagementProviderInstanceDisabledError":
+          return "当前项目已停用此模型服务，请更换模型或在设置中启用。";
+        case "ProviderSessionOpenError":
         case "ProviderAdapterOpenSessionError":
           message =
             "The provider session could not be opened. Check that the provider is installed and signed in, then retry the turn.";
@@ -75,7 +100,7 @@ function causeMessage(cause: unknown): string | undefined {
   return message;
 }
 
-function stringField(value: unknown, key: "message" | "code"): string | undefined {
+function stringField(value: unknown, key: "message" | "code" | "detail"): string | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   try {
     const candidate = (value as Record<string, unknown>)[key];
@@ -152,7 +177,8 @@ export function makeProviderFailure(input: {
   readonly retryable?: boolean | null;
   readonly resetAt?: string | null;
 }): OrchestrationV2ProviderFailure {
-  const rawMessage = input.message ?? causeMessage(input.cause) ?? DEFAULT_PROVIDER_FAILURE_MESSAGE;
+  const rawMessage = input.message && input.message !== "Provider turn failed."
+    ? input.message : causeMessage(input.cause) ?? DEFAULT_PROVIDER_FAILURE_MESSAGE;
   const message = boundedText(rawMessage, MAX_PROVIDER_FAILURE_MESSAGE_LENGTH);
   const rawCode = input.code ?? stringField(input.cause, "code") ?? null;
   const code =

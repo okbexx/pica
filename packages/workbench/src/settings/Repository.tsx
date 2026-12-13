@@ -1,7 +1,7 @@
 import { Combobox } from '../ui/Select.tsx';
 import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { Icon, Dialog } from '../ui.tsx';
+import { Dialog } from '../ui.tsx';
 import type { ProductOutput } from '../shared.ts';
 import { useSettings, Row, formValues, fuzzy } from './common.tsx';
 
@@ -85,6 +85,7 @@ export function Identity() {
       </div>
       {editing && (
         <form
+          className="ps-form"
           onSubmit={async (e) => {
             const f = formValues(e);
             if (
@@ -103,23 +104,20 @@ export function Identity() {
               edit(false);
           }}
         >
-          <input
-            required
-            name="name"
-            defaultValue={identity.name.value ?? ''}
-            placeholder={t('姓名', 'Name')}
-          />
-          <input
-            required
-            type="email"
-            name="email"
-            defaultValue={identity.email.value ?? ''}
-            placeholder={t('邮箱', 'Email')}
-          />
-          <button className="primary">{t('保存', 'Save')}</button>
-          <button type="button" onClick={() => edit(false)}>
-            {t('取消', 'Cancel')}
-          </button>
+          <label className="ps-control">
+            {t('姓名', 'Name')}
+            <input required name="name" defaultValue={identity.name.value ?? ''} />
+          </label>
+          <label className="ps-control">
+            {t('邮箱', 'Email')}
+            <input required type="email" name="email" defaultValue={identity.email.value ?? ''} />
+          </label>
+          <div className="ps-inline">
+            <button className="primary">{t('保存', 'Save')}</button>
+            <button type="button" onClick={() => edit(false)}>
+              {t('取消', 'Cancel')}
+            </button>
+          </div>
         </form>
       )}
     </div>
@@ -159,9 +157,10 @@ export function Accounts() {
     <div className="ps-block">
       <div className="ps-inline">
         <h2>{t('托管账号', 'Hosting accounts')}</h2>
-        <Icon title={t('刷新登录状态', 'Refresh sign-in status')} onClick={refresh}>
+        <button className="ps-end" onClick={refresh}>
           <RefreshCw />
-        </Icon>
+          {t('刷新', 'Refresh')}
+        </button>
       </div>
       {matches.map((a) => (
         <div className="ps-row" key={a.provider}>

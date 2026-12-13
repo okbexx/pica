@@ -19,6 +19,8 @@ import * as Stream from "effect/Stream";
 import { type BUILT_IN_DRIVERS } from "t3/provider/builtInDrivers.ts";
 import { makeClaudeEnvironment } from "t3/provider/Drivers/ClaudeHome.ts";
 import { resolveCodexHomeLayout } from "t3/provider/Drivers/CodexHomeLayout.ts";
+import { AntigravityInstallation } from "t3/provider/AntigravityInstallation.ts";
+import { CodexInstallation } from "t3/provider/CodexInstallation.ts";
 import { ProviderAuthService } from "t3/provider/ProviderAuthService.ts";
 import { ProviderInstanceRegistry } from "t3/provider/ProviderInstanceRegistry.ts";
 import { deriveProviderInstanceConfigMap } from "t3/provider/ProviderInstanceRegistryHydration.ts";
@@ -202,6 +204,20 @@ export const providerAccounts = Effect.fn(function* () {
     }),
   );
   return { instances, sources: yield* (yield* UsageLimitSources).current };
+});
+
+// 安装由上游驱动校验包与签名。工作台只收到进度，不接收本机路径，也不能指定下载来源。
+export const providerInstall = Effect.fn(function* (input: ProductInput["providerInstall"]) {
+  const entry = yield* (yield* ProviderInstanceRegistry).getInstance(ProviderInstanceId.make(input.instanceId));
+  if (!entry?.enabled || !(yield* entry.snapshot.getSnapshot).setup?.canInstall)
+    return yield* Effect.fail(new Error("当前实例不支持安装"));
+  const installer = entry.driverKind === "antigravity" ? yield* AntigravityInstallation
+    : entry.driverKind === "codex" ? yield* CodexInstallation : null;
+  if (!installer) return yield* Effect.fail(new Error("当前驱动不支持安装"));
+  const state = yield* (input.action === "start" ? installer.start
+    : input.action === "cancel" ? installer.cancel(input.operationId) : installer.state);
+  const { phase, message, operationId, downloadedBytes, totalBytes } = state;
+  return { phase, message, operationId, downloadedBytes, totalBytes };
 });
 
 // 登录 URL、终端和口令交互仅返回给已认证的宿主。宿主令牌不作为控制器的会话标识。

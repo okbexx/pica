@@ -199,7 +199,7 @@ export function createPreviewGuest(tabId: string, wc: Electron.WebContents, isCu
     if (session) yield* session.cancel;
   });
 
-  const pickElement = Effect.fn("PreviewManager.pickElement")(function* (tabId: string) {
+  const pickElement = Effect.fn("PreviewManager.pickElement")(function* (tabId: string, locale: "zh-CN" | "en") {
     yield* cancelPickElement(tabId);
     const annotationTheme = DEFAULT_ANNOTATION_THEME;
     return yield* Effect.callback<PreviewAnnotationSubmissionResult | null, PreviewManagerError>(
@@ -336,7 +336,7 @@ export function createPreviewGuest(tabId: string, wc: Electron.WebContents, isCu
             wc.once("destroyed", onDestroyed);
             wc.on("did-start-navigation", onNavigated);
             if (!wc.isFocused()) wc.focus();
-            wc.send(START_PICK_CHANNEL, annotationTheme, false);
+            wc.send(START_PICK_CHANNEL, annotationTheme, false, locale);
           });
         });
         runFork(
@@ -354,7 +354,7 @@ export function createPreviewGuest(tabId: string, wc: Electron.WebContents, isCu
   });
 
   return {
-    pickElement: () => Effect.runPromise(pickElement(tabId)),
+    pickElement: (locale: "zh-CN" | "en") => Effect.runPromise(pickElement(tabId, locale)),
     cancelPickElement: () => Effect.runPromise(cancelPickElement(tabId)),
     captureScreenshot: () => Effect.runPromise(capturePageWithRetry({
       operation: "captureScreenshot.capturePage", tabId, webContentsId: wc.id,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Fingerprint, Smartphone } from 'lucide-react';
+import { ChevronDown, Fingerprint, ScanLine, SlidersHorizontal, Smartphone } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ProductOutput } from '../shared.ts';
 import { Button, Input } from '../ui/Controls.tsx';
@@ -36,6 +36,7 @@ function Devices() {
   const [busy, wait] = useState(false);
   const [revoke, confirm] = useState<string>();
   const [advanced, expand] = useState(false);
+  const address = useRef<HTMLInputElement>(null);
   const active = useRef<string | null>(null);
   const mounted = useRef(false);
   const pair = code && data?.pairing?.id === code.id ? data.pairing : null;
@@ -112,31 +113,43 @@ function Devices() {
   const selected = ids.filter((id) => projects.some((p) => p.id === id));
   return (
     <div className="ps-block ps-phones">
-      <div className="ps-inline">
-        <h2>{t('远程与手机', 'Remote & mobile')}</h2>
-        {!selecting && data.relayUrl && (
+      <div className="ps-inline ps-card-head">
+        <h2>
+          <Smartphone />
+          {t('远程与手机', 'Remote & mobile')}
+        </h2>
+        {!selecting && (
           <Button
             className="ps-end"
             onClick={() => {
+              if (!data.relayUrl) {
+                expand(true);
+                requestAnimationFrame(() => address.current?.focus());
+                return;
+              }
               choose([]);
               select(true);
               expand(false);
             }}
           >
+            <ScanLine />
             {t('配对手机', 'Pair phone')}
           </Button>
         )}
       </div>
       {data.devices.map((device) => (
-        <div className="ps-row" key={device.id}>
+        <div className="ps-row ps-item" key={device.id}>
           <span>
             <span className="ps-inline">
               <Smartphone size={15} />
               <code>{fingerprint(device.fingerprint)}</code>
             </span>
-            <small>
-              {names(device.projectIds)} · {device.permissions.map((p) => labels[p]).join(' / ')}
-            </small>
+            <span className="ps-inline ps-permissions">
+              {names(device.projectIds)}{' '}
+              {device.permissions.map((p) => (
+                <span key={p}>{labels[p]}</span>
+              ))}
+            </span>
             <small>
               {device.lastSeenAt ? t('最近连接', 'Last connected') : t('已授权', 'Paired')} ·{' '}
               {new Date(device.lastSeenAt ?? device.createdAt).toLocaleString(locale)}
@@ -269,11 +282,11 @@ function Devices() {
         </div>
       )}
       {!selecting && (
-        <details open={advanced} onToggle={(e) => expand(e.currentTarget.open)}>
+        <details className="ps-advanced" open={advanced} onToggle={(e) => expand(e.currentTarget.open)}>
           <summary>
-            {data.relayUrl
-              ? t('高级 · 自托管服务地址', 'Advanced · Self-hosted service')
-              : t('高级 · 设置服务地址以配对手机', 'Advanced · Set a service URL to pair a phone')}
+            <SlidersHorizontal />
+            {t('自托管服务地址', 'Self-hosted service URL')}
+            <ChevronDown />
           </summary>
           <form
             key={data.relayUrl}
@@ -287,15 +300,19 @@ function Devices() {
               });
             }}
           >
-            <Input
-              name="url"
-              type="url"
-              aria-label={t('服务地址', 'Service URL')}
-              placeholder="https://"
-              autoComplete="off"
-              defaultValue={data.relayUrl}
-              disabled={!!data.devices.length}
-            />
+            <label className="ps-control ps-grow">
+              {t('服务地址', 'Service URL')}
+              <Input
+                ref={address}
+                name="url"
+                type="url"
+                aria-label={t('服务地址', 'Service URL')}
+                placeholder="https://"
+                autoComplete="off"
+                defaultValue={data.relayUrl}
+                disabled={!!data.devices.length}
+              />
+            </label>
             {!data.devices.length && (
               <Button type="submit" disabled={busy} className="primary">
                 {t('保存', 'Save')}

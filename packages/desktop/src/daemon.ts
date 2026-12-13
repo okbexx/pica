@@ -1,4 +1,5 @@
 import { connectProduct, type ProductClient } from '../../engine-adapter/src/product-client.ts';
+import { daemonLog } from './daemon-log.ts';
 import { fork, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +40,7 @@ export class DesktopDaemon {
     return () => this.#listeners.delete(listener);
   }
   #publish(state: ConnectionState) {
+    if (this.#state === state) return;
     this.#state = state;
     for (const listener of this.#listeners) listener(state);
   }
@@ -57,17 +59,27 @@ export class DesktopDaemon {
       if (/^(?:T3(?:CODE)?_|PICA_|NODE_OPTIONS$)/i.test(name)) delete env[name];
     }
     if (PICA_BUILD_RELAY_URL) env.PICA_RELAY_URL = PICA_BUILD_RELAY_URL;
+    const log = daemonLog(this.directory);
     let online = false;
     let backoff = 250;
     while (!signal.aborted) {
       const child = this.#child = fork(fileURLToPath(import.meta.resolve('@pica/engine-adapter/bin')), args, {
-        execPath: process.execPath, execArgv: [], env, stdio: ['pipe', 'ignore', 'ignore', 'ipc'],
+        execPath: process.execPath, execArgv: [], env, stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
       });
+      log.write('daemon starting');
+      log.capture(child.stdout!, 'stdout');
+      log.capture(child.stderr!, 'stderr');
+      child.once('exit', (code, signal) => log.write(`daemon exit ${signal ?? code}`));
       const exited = once(child, 'exit');
       const ready = once(child, 'message', { signal });
+      const timeout = setTimeout(() => {
+        log.write('daemon startup timeout');
+        child.kill('SIGKILL');
+      }, 30_000);
       child.stdin!.on('error', () => {}).end(key);
       try {
         const hello: Ready | undefined = await Promise.race([ready.then(([message]) => message), exited.then(() => undefined)]);
+        clearTimeout(timeout);
         if (hello?.type !== 'ready') throw new Error('本机服务未启动，请检查数据目录占用和系统钥匙串。');
         while (child.connected && !signal.aborted) {
           try {
@@ -75,6 +87,7 @@ export class DesktopDaemon {
             if (signal.aborted || !child.connected) break;
             this.#product = connectProduct(hello);
             this.#port = hello.port;
+            log.write('daemon online');
             online = true;
             backoff = 250;
             this.#publish('online');
@@ -90,8 +103,10 @@ export class DesktopDaemon {
       } catch (error) {
         if (!online || signal.aborted) throw error;
       } finally {
+        clearTimeout(timeout);
         if (!signal.aborted && !child.killed && child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
-        await exited;
+        const force = setTimeout(() => child.kill('SIGKILL'), 5000);
+        try { await exited; } finally { clearTimeout(force); }
       }
       if (signal.aborted) break;
       this.#publish('reconnecting');
@@ -108,8 +123,10 @@ export class DesktopDaemon {
   }
   async stop() {
     this.#abort.abort();
-    this.#child?.kill('SIGTERM');
-    await this.#serving;
+    const child = this.#child;
+    child?.kill('SIGTERM');
+    const force = setTimeout(() => child?.kill('SIGKILL'), 5000);
+    try { await this.#serving; } finally { clearTimeout(force); }
     (await this.key)?.fill(0);
   }
 }

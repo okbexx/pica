@@ -2,6 +2,7 @@ import { MenuItem } from '../ui/Controls.tsx';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { BookOpen, Focus, Eye, Scan, History, Ellipsis, Plus, LoaderCircle } from 'lucide-react';
 import type { ProductViewProps, ProductSnapshot, ProductOutput, ThreadState } from '../shared.ts';
+import { defaultModel } from '../models.ts';
 import { matches, Menu, models, effective } from '../ui.tsx';
 import { Context, type Space } from './context.tsx';
 import { Book, Share } from './Book.tsx';
@@ -137,13 +138,8 @@ export default function ProductView(props: ProductViewProps) {
     start(true);
     try {
       const list = models(config, project);
-      const m: ProductViewProps['project']['defaultModelSelection'] | undefined =
-        thread?.modelSelection ??
-        effective(config, project).defaultModelSelection ??
-        (
-          list.find((x) => x.provider.status === 'ready' && x.model.isDefault) ??
-          list.find((x) => x.provider.status === 'ready')
-        )?.selection;
+      const m = defaultModel(list, thread?.modelSelection, effective(config, project).defaultModelSelection);
+      if (!m) throw new Error(t('请在设置中配置可用模型', 'Configure an available model in Settings'));
       await api.product.launch({
         projectId,
         skill,

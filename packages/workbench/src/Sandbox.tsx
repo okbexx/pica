@@ -59,7 +59,7 @@ export function Sandbox({
     if (picking) return preview.cancelPick(tab);
     pick(true);
     try {
-      const result = await preview.pick(tab);
+      const result = await preview.pick({ ...tab, locale });
       if (result) annotate(result.annotation);
     } finally {
       pick(false);

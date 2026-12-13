@@ -2,9 +2,11 @@ import { Input } from '../ui/Controls.tsx';
 import { Combobox, Select } from '../ui/Select.tsx';
 import { createContext, useContext, useState, type ReactNode, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { modelItems, modelKey } from '../models.ts';
 import { Icon, models } from '../ui.tsx';
 import type {
   Preferences,
+  Project,
   ProductInput,
   ProductOutput,
   ProductSnapshot,
@@ -61,6 +63,9 @@ export function Reset({ pref, setting }: { pref?: Pref; setting?: keyof Override
       <RotateCcw />
     </Icon>
   ) : null;
+}
+export function Group({ children }: { children: ReactNode }) {
+  return <div className="ps-group">{children}</div>;
 }
 export function Row({
   label,
@@ -189,13 +194,15 @@ export function Model({
   value,
   onChange,
   optional = true,
+  forProject,
 }: {
   value: Thread['modelSelection'] | ProductInput['launch']['modelSelection'] | null;
   onChange: (next: Selection | undefined) => void;
   optional?: boolean;
+  forProject?: Project | undefined;
 }) {
   const { config, t, scoped, project } = useSettings(),
-    list = models(config, scoped && project ? project : undefined);
+    list = models(config, forProject ?? (scoped && project ? project : undefined));
   const index = list.findIndex(
     (m) => m.selection.model === value?.model && m.selection.instanceId === value.instanceId,
   );
@@ -206,18 +213,15 @@ export function Model({
     <div className="ps-model">
       <Combobox
         label={t('模型', 'Model')}
-        value={String(index)}
-        onChange={(v) => onChange(list[Number(v)]?.selection)}
+        value={index < 0 || !value ? '-1' : modelKey(value)}
+        onChange={(v) => onChange(list.find((x) => x.key === v)?.selection)}
         items={[
           {
             value: '-1',
             disabled: !optional,
             label: index < 0 && value ? value.model : t('跟随默认', 'Default'),
           },
-          ...list.map((m, i) => ({
-            value: String(i),
-            label: `${m.provider.displayName ?? m.provider.instanceId} · ${m.model.name}`,
-          })),
+          ...modelItems(list, t),
         ]}
       />
       {level && value && (

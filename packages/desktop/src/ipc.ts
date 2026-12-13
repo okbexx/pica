@@ -1,8 +1,8 @@
 import { productCommands } from '../../engine-adapter/src/product-client.ts';
-import { openAsBlob } from 'node:fs';
-import { Notification, dialog, type BrowserWindow } from 'electron';
+import { constants, openAsBlob } from 'node:fs';
+import { Notification, dialog, shell, type BrowserWindow } from 'electron';
 import { basename, extname } from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { access, readFile, stat } from 'node:fs/promises';
 import type { DesktopDaemon } from './daemon.ts';
 import { createPreview } from './preview.ts';
 import { commands, streams, previewCommands, desktopCommands, sandboxCommands, type DesktopHost } from './contract.ts';
@@ -37,6 +37,22 @@ export function installBridge(window: BrowserWindow, daemon: DesktopDaemon, entr
     ...systemServices(window, daemon),
     ...voice.api,
     openProviderDialog: providers.open,
+    async workspaceStatus(path) {
+      try {
+        if (!(await stat(path)).isDirectory()) return 'missing';
+        await access(path, constants.R_OK | constants.X_OK);
+        return 'ready';
+      } catch (error) {
+        return ['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '') ? 'missing' : 'denied';
+      }
+    },
+    async openExternal(value) {
+      const url = URL.parse(value);
+      if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+        throw new Error('仅支持无账号信息的网页链接。');
+      }
+      await shell.openExternal(url.href);
+    },
     async chooseDirectory() {
       const result = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] });
       return result.filePaths[0] ?? null;
@@ -176,9 +192,8 @@ export function installBridge(window: BrowserWindow, daemon: DesktopDaemon, entr
     voice.cancel();
     await Promise.all([providers.cancel(), preview.dispose().catch(() => {})]);
   };
-  wc.on('did-start-navigation', event => {
-    if (event.isMainFrame && !event.isSameDocument) clearDocument();
-  });
+  // 被拒绝的导航也会发出开始事件。只有主框架真正换页，才释放原文档的订阅。
+  wc.on('did-navigate', clearDocument);
   wc.on('render-process-gone', clearDocument);
   wc.once('destroyed', () => { offConnection(); clearDocument(); });
   return clearDocument;

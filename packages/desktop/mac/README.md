@@ -8,7 +8,7 @@ pnpm desktop:mac
 (cd release && shasum -a 256 -c Pica-mac-arm64.dmg.sha256)
 ```
 
-命令依次构建引擎、桌面和工作台，写出 `release/Pica-mac-arm64.dmg` 与对应的 `.sha256`。安装盘包含 `Pica.app` 和应用程序目录快捷方式。拖入后可从启动台打开，也可直接用[包内命令](../../../docs/HEADLESS.md)启动独立服务。
+命令依次构建引擎、桌面和工作台，写出同一次签名的 `release/Pica.app`、`release/Pica-mac-arm64.dmg` 与对应的 `.sha256`。安装盘包含 `Pica.app` 和应用程序目录快捷方式。拖入后可从启动台打开，也可直接用[包内命令](../../../docs/HEADLESS.md)启动独立服务。
 
 ## 构建输入
 

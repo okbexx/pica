@@ -1,10 +1,14 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { resolveProjectSettings } from '@t3tools/shared/projectSettings';
-import type { ServerSettings, ProjectId } from '@t3tools/contracts';
-import type { EventOf } from './shared.ts';
-
-import type { SettingsViewProps, Thread, Project, ThreadState, WorkbenchHost, Config } from './shared.ts';
+export { effective, models } from './models.ts';
+import type { EventOf, SettingsViewProps, Thread, Project, ThreadState, WorkbenchHost } from './shared.ts';
 export const api = window.pica;
+// 已登记分支的工作树可以由引擎在回合开始时恢复，仍需确认原仓库可读。
+export async function workspaceStatus(project: Project, thread: Thread | null) {
+  const status = await api.desktop.workspaceStatus(thread?.worktreePath ?? project.workspaceRoot);
+  return status === 'missing' && thread?.worktreePath && thread.branch
+    ? api.desktop.workspaceStatus(project.workspaceRoot)
+    : status;
+}
 export const uid = () => crypto.randomUUID();
 export type Draft = Parameters<WorkbenchHost['composeMessage']>[0];
 export type Panel = 'preview' | 'diff' | 'terminal';
@@ -21,40 +25,12 @@ export interface Workspace extends SettingsViewProps {
   show: (panel: Panel | null) => void;
   git: () => void;
   settings: () => void;
+  workspaceProblem: string;
   online: boolean;
   repo: Extract<EventOf<'subscribeVcsStatus'>, { _tag: 'snapshot' }>['local'] | undefined;
 }
 export const Context = createContext<Workspace | null>(null);
 export const useDesk = () => useContext(Context)!;
-// 宿主传的是普通字符串标识，项目覆写和默认值仍由上游统一解析。
-export function effective(config: Config, project: Project) {
-  return resolveProjectSettings(
-    config.settings as unknown as ServerSettings,
-    project.id as ProjectId,
-    project as Parameters<typeof resolveProjectSettings>[2],
-  ).settings;
-}
-export function models(config: Config, project?: Project) {
-  const providers = project ? effective(config, project).providerInstances : undefined;
-  return config.providers
-    .filter((p) => providers?.[p.instanceId as keyof typeof providers]?.enabled ?? p.enabled)
-    .flatMap((p) =>
-      p.models.map((m) => ({
-        provider: p,
-        model: m,
-        selection: { instanceId: p.instanceId, model: m.slug },
-      })),
-    )
-    .sort((a, b) => {
-      const favorite = (x: typeof a) =>
-        Number(
-          config.settings.favorites?.some(
-            (f) => f.provider === x.provider.instanceId && f.model === x.model.slug,
-          ) ?? false,
-        );
-      return favorite(b) - favorite(a);
-    });
-}
 export function Logo({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="currentColor" aria-hidden>
@@ -73,10 +49,17 @@ export function matches(e: KeyboardEvent, key: string) {
     (e.metaKey || e.ctrlKey) === parts.some((v) => ['mod', 'cmd', 'ctrl', 'meta'].includes(v))
   );
 }
+function readSaved<T>(key: string, fallback: T): T {
+  const raw = localStorage.getItem(key);
+  if (raw === null) return fallback;
+  try {
+    return JSON.parse(raw) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
 export function useSaved<T>(key: string, fallback: T) {
-  const [v, set] = useState<T>(() =>
-    localStorage.getItem(key) === null ? fallback : JSON.parse(localStorage.getItem(key)!),
-  );
+  const [v, set] = useState<T>(() => readSaved(key, fallback));
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify(v));
   }, [v, key]);

@@ -280,7 +280,7 @@ function PullRequestView({
   return (
     <Dialog title={p.repository + ' #' + p.number} close={close}>
       <fieldset className="wb-git" disabled={busy}>
-        <strong>{p.title}</strong>
+        <button className="wb-link" onClick={() => api.desktop.openExternal(p.url).catch(report)}>{p.title} ↗</button>
         <small>
           {p.headBranch} → {p.baseBranch} · +{p.additions} −{p.deletions}
         </small>

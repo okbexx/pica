@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import electron from 'electron';
 import desktop from '../package.json' with { type: 'json' };
@@ -98,7 +98,7 @@ function bundle(stage, app) {
   const audio = 'device.audio-input';
   const helper = entitlements(stage, 'helper', [jit]);
   sign(join(resources, 'pica-voice'), entitlements(stage, 'voice', [audio]));
-  for (const file of globSync(['**/*.node', '**/*.dylib', '**/spawn-helper'], { cwd: resources })) {
+  for (const file of globSync(['**/*.node', '**/*.dylib', '**/spawn-helper', '**/@cursor/sdk-darwin-arm64/bin/{rg,cursorsandbox}'], { cwd: resources })) {
     sign(join(resources, file));
   }
   for (const file of globSync(['*.framework/Versions/A/Libraries/*.dylib', '*.framework/Versions/A/Helpers/*',
@@ -145,6 +145,15 @@ try {
   run('hdiutil', 'verify', '-quiet', image);
   const digest = createHash('sha256').update(readFileSync(image)).digest('hex');
   writeFileSync(`${image}.sha256`, `${digest}  ${filename}\n`);
+  // 实机启动与安装盘使用同一份已签名程序，避免验收上次的旧包。
+  const target = join(release, `${name}.app`);
+  const previous = join(stage, 'previous.app');
+  if (existsSync(target)) renameSync(target, previous);
+  try { renameSync(app, target); }
+  catch (error) {
+    if (existsSync(previous)) renameSync(previous, target);
+    throw error;
+  }
   renameSync(image, join(release, filename));
   renameSync(`${image}.sha256`, join(release, `${filename}.sha256`));
   console.log(`${name} ${version} · ${identity === '-' ? '临时签名' : '分发签名'} · ${profile ? '已公证' : '未公证'}`);

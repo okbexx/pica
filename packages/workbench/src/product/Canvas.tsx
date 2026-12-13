@@ -1,12 +1,29 @@
 import { useLayoutEffect, useState, useRef, useMemo } from 'react';
-import { Maximize, Minus, Plus, Terminal, Globe, BookOpen, ArrowUpRight } from 'lucide-react';
+import {
+  Maximize,
+  Minus,
+  Plus,
+  Terminal,
+  Globe,
+  BookOpen,
+  ArrowUpRight,
+  FileCode,
+  CircleCheck,
+  CircleDashed,
+  RefreshCw,
+} from 'lucide-react';
 import { HistoricalDetails } from './Details.tsx';
 import type { ProductOutput } from '../shared.ts';
 import { Icon } from '../ui.tsx';
 import { number, useSpace, Thumbnail, address, type Scene } from './context.tsx';
 const W = 290,
   pageHeight = 350;
-function layout(scenes: Scene[], links: { fromId: string; toId: string }[], heights: Map<string, number>) {
+function layout(
+  scenes: Scene[],
+  links: { fromId: string; toId: string }[],
+  heights: Map<string, number>,
+  xray: boolean,
+) {
   const remaining = new Set(scenes.map((s) => s.id));
   const order = new Map<string, number>();
   const next = new Map<string, string[]>();
@@ -33,7 +50,7 @@ function layout(scenes: Scene[], links: { fromId: string; toId: string }[], heig
   let top = 0;
   const offsets = rows.map((h) => {
     const y = top;
-    top += h + 155;
+    top += h + (xray ? 213 : 155);
     return y;
   });
   return scenes.map((s) => {
@@ -95,6 +112,13 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
     );
     const incoming = Map.groupBy(links, (l) => l.toId);
     const outgoing = Map.groupBy(links, (l) => l.fromId);
+    // 只有用户标记复验的场景才能显示已验证，缩略图仅代表一次捕获。
+    const verified = new Set<string>();
+    for (const event of book.timeline) {
+      if (event.action === 'source.verify') verified.add(event.target);
+      else if (['scenario.put', 'scenario.decide', 'scenario.remove'].includes(event.action))
+        verified.delete(event.target);
+    }
     const proposed = new Set(links.filter((l) => l.draft).map((l) => l.fromId));
     return new Map(
       scenarios.map((n) => {
@@ -111,6 +135,7 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
             changes,
             active: !timeline && changes.some((c) => activeChanges.has(c.id)),
             missing: n.missing,
+            verified: verified.has(n.id),
             inputs,
             outputs,
             isolated: !inputs.some((l) => !l.draft) && !outputs.some((l) => !l.draft),
@@ -125,17 +150,18 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
     const heights = new Map(
       scenarios.map((n) => {
         const d = details.get(n.id)!;
-        const height = d.shot
-          ? pageHeight
-          : 91 +
-            (d.source ? 34 : 0) +
-            (Number(!!d.inputs.length) + Number(!!d.outputs.length)) * 31 +
-            (d.behavior ? 74 : 0);
-        return [n.id, height] as const;
+        const linksHeight = (Number(!!d.inputs.length) + Number(!!d.outputs.length)) * 31;
+        const checkHeight = d.behavior ? 74 : 0;
+        if (xray) {
+          const metadata = 92 + (n.sourcePath || n.symbol ? 32 : 0);
+          const body = d.shot ? 285 : linksHeight + checkHeight + (linksHeight || checkHeight ? 28 : 0);
+          return [n.id, metadata + body] as const;
+        }
+        return [n.id, d.shot ? pageHeight : 91 + (d.source ? 34 : 0) + linksHeight + checkHeight] as const;
       }),
     );
-    return layout(scenarios, links, heights);
-  }, [scenarios, links, details]);
+    return layout(scenarios, links, heights, xray);
+  }, [scenarios, links, details, xray]);
   const nodes = useMemo(() => new Map(graph.map((s) => [s.id, s])), [graph]);
   const width = Math.max(0, ...graph.map((s) => s.x)) + W,
     height = Math.max(1, ...graph.map((s) => s.y + s.h));
@@ -199,9 +225,23 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
       <div className="pd-world" style={{ transform: `translate3d(${x}px,${y}px,0) scale(${z})` }}>
         <svg className="pd-lines">
           <defs>
-            <marker id="pd-arrow" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8">
-              <path d="M0 0L7 4L0 8" fill="none" stroke="var(--muted)" />
-            </marker>
+            {['normal', 'selected'].map((tone) => (
+              <marker
+                key={tone}
+                id={`pd-arrow-${tone}`}
+                orient="auto"
+                refX="8"
+                refY="5"
+                markerWidth="10"
+                markerHeight="10"
+                markerUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M0 0L9 5L0 10L2.5 5Z"
+                  fill={tone === 'selected' ? 'var(--signal)' : 'var(--muted)'}
+                />
+              </marker>
+            ))}
           </defs>
           {links.map((l) => {
             const a = nodes.get(l.fromId),
@@ -215,12 +255,13 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
               Math.min(a.y, b.y) > bottom
             )
               return null;
+            const highlighted = xray && (a.id === selection || b.id === selection);
             const down = a.row !== b.row;
             const forward = a.x < b.x;
             const start = a.x + (down ? W / 2 : forward ? W : 0),
-              end = b.x + (down ? W / 2 : forward ? 0 : W),
+              end = b.x + (down ? W / 2 : forward ? -5 : W + 5),
               sy = a.y + (down ? (a.y < b.y ? a.h : 0) : a.h / 2),
-              ey = b.y + (down ? (a.y < b.y ? 0 : b.h) : b.h / 2);
+              ey = b.y + (down ? (a.y < b.y ? -5 : b.h + 5) : b.h / 2);
             const mid = (start + end) / 2,
               v = (sy + ey) / 2;
             return (
@@ -228,10 +269,10 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
                 key={JSON.stringify([a.id, b.id])}
                 d={`M${start} ${sy} C${down ? start : mid} ${down ? v : sy} ${down ? end : mid} ${down ? v : ey} ${end} ${ey}`}
                 fill="none"
-                stroke="var(--faint)"
-                strokeWidth={1.5}
+                stroke={highlighted ? 'var(--signal)' : xray ? 'var(--muted)' : 'var(--faint)'}
+                strokeWidth={highlighted ? 2.8 : xray ? 2.1 : 1.5}
                 strokeDasharray={l.draft ? '5 5' : undefined}
-                markerEnd="url(#pd-arrow)"
+                markerEnd={`url(#pd-arrow-${highlighted ? 'selected' : 'normal'})`}
               />
             );
           })}
@@ -250,16 +291,21 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
               changes,
               active,
               missing,
+              verified,
               isolated,
               pending,
               url,
             } = details.get(n.id)!;
+            const stale = missing || n.stale;
+            const route = /^(?:https?:\/\/|\/)/i.test(n.entry);
+            const status = stale
+              ? t('待复验', 'Recheck')
+              : verified
+                ? t('已验证', 'Verified')
+                : t('待验证', 'Unchecked');
+            const StatusIcon = stale ? RefreshCw : verified ? CircleCheck : CircleDashed;
             const alerts = [
-              missing
-                ? t('断点 · 源文件缺失', 'Broken · Missing file')
-                : n.stale
-                  ? t('待复验', 'Recheck')
-                  : '',
+              missing ? t('断点 · 源文件缺失', 'Broken · Missing file') : '',
               isolated ? t('孤岛', 'Isolated') : '',
               n.brokenIn ? t('入线中断', 'Incoming link lost') : '',
               n.brokenOut ? t('出线中断', 'Outgoing link lost') : '',
@@ -278,6 +324,7 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
                 }}
                 data-active={selection === n.id || !!active}
                 data-xray={xray}
+                data-selected={selection === n.id}
               >
                 <button className="pd-label" onClick={() => select(n.id)}>
                   <code>{number(n.i)}</code>
@@ -288,13 +335,15 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
                 <button className="pd-tile" onClick={() => select(n.id)}>
                   {shot ? (
                     <Thumbnail key={shot.id} id={shot.id} />
-                  ) : (
+                  ) : !xray || inputs.length || outputs.length || b ? (
                     <div className="pd-command">
-                      <strong title={n.entry}>
-                        {url ? <Globe /> : n.symbol ? <BookOpen /> : <Terminal />}
-                        <span>{n.entry}</span>
-                      </strong>
-                      {source && (
+                      {!xray && (
+                        <strong title={n.entry}>
+                          {url ? <Globe /> : n.symbol ? <BookOpen /> : <Terminal />}
+                          <span>{n.entry}</span>
+                        </strong>
+                      )}
+                      {!xray && source && (
                         <div>
                           <small>{t('源码', 'Source')}</small>
                           <code title={source}>{source}</code>
@@ -324,6 +373,32 @@ export function Canvas({ lens, selection }: { lens: number; selection: string })
                         </div>
                       )}
                     </div>
+                  ) : null}
+                  {xray && (
+                    <span className="pd-insight">
+                      <span className="pd-insight-head">
+                        {route ? <Globe /> : n.symbol ? <BookOpen /> : <Terminal />}
+                        {route ? t('路由', 'Route') : n.symbol ? t('入口', 'Entry') : t('命令', 'Command')}
+                        <span
+                          className="pd-check"
+                          data-state={stale ? 'stale' : verified ? 'verified' : 'unchecked'}
+                        >
+                          <StatusIcon />
+                          {status}
+                        </span>
+                      </span>
+                      <code title={n.entry}>{n.entry}</code>
+                      {(n.sourcePath || n.symbol) && (
+                        <span
+                          className="pd-source"
+                          title={[n.sourcePath, n.symbol].filter(Boolean).join(' · ')}
+                        >
+                          <FileCode />
+                          <code>{n.sourcePath || n.symbol}</code>
+                          {n.sourcePath && n.symbol && <small>{n.symbol}</small>}
+                        </span>
+                      )}
+                    </span>
                   )}
                 </button>
                 {url && !timeline && !xray && (

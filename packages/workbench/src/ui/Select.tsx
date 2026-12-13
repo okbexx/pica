@@ -101,7 +101,13 @@ export function Combobox(props: Props) {
             <C.Empty className="ui-empty">{en ? 'No matches' : '无匹配项'}</C.Empty>
             <C.List className="ui-list">
               {(key: string) => (
-                <C.Item key={key} value={key} disabled={labels.get(key)?.disabled} className="ui-item">
+                <C.Item
+                  key={key}
+                  value={key}
+                  title={labels.get(key)?.title}
+                  disabled={labels.get(key)?.disabled}
+                  className="ui-item"
+                >
                   <span>{labels.get(key)?.label}</span>
                   <C.ItemIndicator>
                     <Check />

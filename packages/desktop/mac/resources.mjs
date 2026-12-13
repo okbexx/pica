@@ -100,6 +100,7 @@ export function stageResources(resources) {
     name: 'pica', productName: desktop.productName, version: desktop.version, type: 'module', main: `packages/desktop/${desktop.main}`,
   }));
   copy(join(source, 'pica-voice'), join(resources, 'pica-voice'));
+  chmodSync(join(resources, 'pica-voice'), 0o755);
   copy(join(import.meta.dirname, 'pica'), join(resources, 'bin/pica'));
   chmodSync(join(resources, 'bin/pica'), 0o755);
 
@@ -117,6 +118,7 @@ export function stageResources(resources) {
   runtime(engine, 'node-pty', [
     'lib/{index,terminal,unixTerminal,utils,eventEmitter2}.js', 'prebuilds/darwin-arm64/pty.node', 'prebuilds/darwin-arm64/spawn-helper',
   ]);
+  chmodSync(join(modules, 'node-pty/prebuilds/darwin-arm64/spawn-helper'), 0o755);
   const keyring = runtime(engine, '@napi-rs/keyring', ['index.js']);
   runtime(keyring, '@napi-rs/keyring-darwin-arm64', ['keyring.darwin-arm64.node']);
   const fff = runtime(engine, '@ff-labs/fff-node', ['dist/index.js']);
@@ -127,7 +129,12 @@ export function stageResources(resources) {
   // 只带驱动直接引用的 SDK，不复制用户的模型客户端和供应商可选命令。
   runtime(engine, '@anthropic-ai/claude-agent-sdk', ['sdk.mjs', 'LICENSE.md']);
   const cjs = ['dist/cjs/package.json', 'dist/cjs/**/*.js'];
-  const cursor = runtime(engine, '@cursor/sdk', [...cjs, 'LICENSE.md']);
+  const cursor = runtime(engine, '@cursor/sdk', [...cjs, 'dist/cjs/*.LICENSE.txt', 'LICENSE.md']);
+  // Cursor 在本地执行时才解析平台包，静态构建图和只加载 SDK 入口都发现不了缺件。
+  const platform = '@cursor/sdk-darwin-arm64';
+  runtime(cursor, platform, ['bin/rg', 'bin/cursorsandbox', 'vendor/tree-sitter*/{index.js,package.json,binding.node}',
+    'vendor/tree-sitter-bash/node-types.json']);
+  for (const name of ['rg', 'cursorsandbox']) chmodSync(join(modules, platform, 'bin', name), 0o755);
   for (const name of ['@bufbuild/protobuf', '@connectrpc/connect', '@connectrpc/connect-web']) runtime(cursor, name, cjs);
   const stats = runtime(cursor, '@statsig/js-client', ['src/**/*.js']);
   runtime(stats, '@statsig/client-core', ['src/**/*.js']);

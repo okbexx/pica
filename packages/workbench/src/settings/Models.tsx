@@ -1,13 +1,27 @@
-import { Select } from '../ui/Select.tsx';
-import { gatewayBase } from '@t3tools/contracts';
+import { ProviderInstanceId } from '@t3tools/contracts';
 import type { ProviderDialog } from '@pica/desktop/contract';
-import { useEffect, useRef, useState } from 'react';
-import { Plus, RefreshCw, ArrowUp, Star } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowUp,
+  ChevronDown,
+  CircleUserRound,
+  Download,
+  KeyRound,
+  LogIn,
+  LogOut,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { diagnostic, providerEnabled, providerProblem } from '../models.ts';
 import { Icon, uid } from '../ui.tsx';
 import type { Config, Preferences, ProductOutput, Translate } from '../shared.ts';
 import {
   useSettings,
   Field,
+  Group,
   Choice,
   Model,
   Reset,
@@ -17,81 +31,156 @@ import {
   formValues,
   fuzzy,
   type Update,
-  type Overrides,
 } from './common.tsx';
 import { Basic } from './Basics.tsx';
 import { Library } from './Library.tsx';
+import { AddInstance, Connection } from './ProviderFields.tsx';
+import { driverName, gateway, ProviderIcon } from '../ui/ProviderIcon.tsx';
+import { ProviderModels } from './ProviderModels.tsx';
+
 type Provider = Config['providers'][number];
 type Accounts = ProductOutput['providerAccounts'];
 type Account = Accounts['instances'][number];
-const gateway = 'openai-compatible';
-const invalidEndpoint = (t: Translate) =>
-  t(
-    '请填写不含凭据、参数或片段的 HTTPS 或本机回环 HTTP 地址',
-    'Use HTTPS or loopback HTTP without credentials, query or fragment',
-  );
-function isEnabled(p: Provider, overrides: Overrides) {
-  const instances = overrides.providerInstances ?? {};
-  return instances[p.instanceId as keyof typeof instances]?.enabled ?? p.enabled;
-}
 function Limits({ windows }: { windows: NonNullable<Account['usageLimits']>['windows'] }) {
   const { locale, t } = useSettings();
   const percent = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  return windows.map((w) => (
-    <div className="ps-inline" key={w.id}>
-      {w.label}
-      <progress value={w.usedPercent} max={100} />
-      {t(`已用 ${percent.format(w.usedPercent)}%`, `${percent.format(w.usedPercent)}% used`)}
-      {w.resetsAt && (
-        <small>
-          {t('重置', 'Resets')} {new Date(w.resetsAt).toLocaleString(locale)}
-        </small>
-      )}
-    </div>
-  ));
-}
-function Endpoint({ value }: { value?: string }) {
-  const { t } = useSettings();
+  const date = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   return (
-    <input
-      type="url"
-      name="baseUrl"
-      required
-      autoComplete="off"
-      defaultValue={value}
-      aria-label={t('网关 API 根地址', 'Gateway API base URL')}
-      placeholder="https://example.com/v1"
-    />
+    <div className="ps-limits">
+      {windows.map((w) => (
+        <div className="ps-limit" key={w.id}>
+          <span>{w.label}</span>
+          <progress value={w.usedPercent} max={100} aria-label={w.label} />
+          <span>{t(`已用 ${percent.format(w.usedPercent)}%`, `${percent.format(w.usedPercent)}% used`)}</span>
+          {w.resetsAt && (
+            <small>
+              {t('重置', 'Resets')} {date.format(new Date(w.resetsAt))}
+            </small>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
-function Instance({
+function Install({ id, refresh }: { id: string; refresh: () => Promise<void> }) {
+  const { api, t, run, report } = useSettings();
+  const instanceId = ProviderInstanceId.make(id);
+  const [state, set] = useState<ProductOutput['providerInstall']>();
+  const [pending, wait] = useState(false);
+  const active = state && ['downloading', 'extracting', 'verifying'].includes(state.phase);
+  const install = async (operationId?: string) => {
+    wait(true);
+    await run(async () => {
+      set(
+        await api.product.providerInstall(
+          operationId ? { instanceId, action: 'cancel', operationId } : { instanceId, action: 'start' },
+        ),
+      );
+    });
+    wait(false);
+  };
+  useEffect(() => {
+    if (state?.phase === 'succeeded') {
+      void run(refresh);
+      return;
+    }
+    if (pending || (state && !active)) return;
+    let live = true;
+    const timer = setTimeout(
+      () => {
+        api.product
+          .providerInstall({ instanceId, action: 'read' })
+          .then((value) => {
+            if (live) set(value);
+          })
+          .catch(report);
+      },
+      state ? 750 : 0,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [id, state, pending]);
+  const label =
+    state?.phase === 'verifying'
+      ? t('校验中', 'Verifying')
+      : state?.phase === 'extracting'
+        ? t('解压中', 'Extracting')
+        : t('下载中', 'Downloading');
+  return (
+    <div className="ps-install">
+      {active ? (
+        <>
+          <span role="status">{label}</span>
+          <progress
+            aria-label={label}
+            value={state.phase === 'downloading' && state.totalBytes ? state.downloadedBytes : undefined}
+            max={state.totalBytes || 1}
+          />
+          {state.operationId && (
+            <button disabled={pending} onClick={() => install(state.operationId!)}>
+              <X />
+              {t('取消安装', 'Cancel installation')}
+            </button>
+          )}
+        </>
+      ) : (
+        <button disabled={!state || pending} onClick={() => install()}>
+          <Download />
+          {t('安装官方运行时', 'Install official runtime')}
+        </button>
+      )}
+      {state?.phase === 'failed' && state.message && <small role="alert">{diagnostic(state.message)}</small>}
+    </div>
+  );
+}
+function health(p: Provider, t: Translate) {
+  const issue = providerProblem(p, t);
+  if (p.availability === 'unavailable') return { tone: 'danger', label: issue };
+  if (!p.enabled || p.status === 'disabled')
+    return { tone: 'warning', label: t('全局未启用', 'Disabled globally') };
+  if (!p.installed) {
+    if (p.status === 'warning' && /checking|not been checked/i.test(p.message ?? ''))
+      return { tone: 'muted', label: issue };
+    return { tone: 'danger', label: t('未安装', 'Not installed') };
+  }
+  if (p.auth.status === 'unauthenticated')
+    return {
+      tone: 'warning',
+      label: p.driver === gateway ? t('需密钥', 'Key required') : t('需登录', 'Sign in required'),
+    };
+  if (p.status === 'error') return { tone: 'danger', label: t('异常', 'Error') };
+  if (issue || p.status === 'warning')
+    return { tone: 'warning', label: t('需检查', 'Check required'), detail: issue };
+  return {
+    tone: 'success',
+    label: p.auth.status === 'authenticated' ? t('已登录', 'Signed in') : t('已就绪', 'Ready'),
+  };
+}
+function AccountActions({
   provider: p,
   account,
+  install,
+  refresh,
   reload,
 }: {
   provider: Provider;
   account: Account | undefined;
+  install: boolean;
+  refresh: () => Promise<void>;
   reload: () => Promise<void>;
 }) {
-  const { api, config, scoped, t, run, server, overrides, report, theme, locale } = useSettings();
-  const id = p.instanceId;
-  const [expanded, expand] = useState(false);
-  const instances = config.settings.providerInstances;
-  const existing = instances[id as keyof typeof instances];
-  const overridesById = overrides.providerInstances ?? {};
-  const enabled = isEnabled(p, overrides);
-  const isGateway = p.driver === gateway;
-  const refresh = async () => {
-    try {
-      await api.refreshProviders({ instanceId: id, refreshModels: true });
-    } finally {
-      await reload();
-    }
-  };
+  const { api, scoped, t, run, theme, locale } = useSettings();
   const open = (action: ProviderDialog['action'], methodId?: string) =>
     run(async () => {
       const result = await api.desktop.openProviderDialog({
-        instanceId: id,
+        instanceId: p.instanceId,
         action,
         methodId,
         locale,
@@ -100,65 +189,173 @@ function Instance({
       if (result === 'completed') await refresh();
       else await reload();
     });
-  const favorites = config.settings.favorites ?? [];
-  const mutate = (providerInstanceMutation: NonNullable<Update['providerInstanceMutation']>) =>
-    run(() => api.updateSettings({ patch: {}, providerInstanceMutation }), t('已保存', 'Saved'));
+  const identity = account?.account?.replace(/^[^@]+@/, '•••@');
+  const windows = account?.usageLimits?.windows;
+  return (
+    <div className="ps-account">
+      {identity && (
+        <span className="ps-identity">
+          <CircleUserRound />
+          {identity}
+        </span>
+      )}
+      {!scoped && install && <Install id={p.instanceId} refresh={refresh} />}
+      {!scoped && account?.enabled && (
+        <>
+          {account.canLogin &&
+            (account.methods.length ? (
+              account.methods.map((method) => (
+                <button key={method.id} title={method.name} onClick={() => open('login', method.id)}>
+                  <LogIn />
+                  {t('登录', 'Sign in')}
+                  {account.methods.length > 1 && ` · ${method.name}`}
+                </button>
+              ))
+            ) : (
+              <button onClick={() => open('login')}>
+                <LogIn />
+                {t('登录', 'Sign in')}
+              </button>
+            ))}
+          {account.canLogout && (
+            <button onClick={() => open('logout')}>
+              <LogOut />
+              {t('退出登录', 'Sign out')}
+            </button>
+          )}
+          {account.canSetSecret && (
+            <button onClick={() => open('setSecret')}>
+              <KeyRound />
+              {account.hasSecret ? t('更换密钥', 'Replace key') : t('设置密钥', 'Set key')}
+            </button>
+          )}
+          {account.canSetSecret && account.hasSecret && (
+            <button onClick={() => open('clearSecret')}>{t('清除密钥', 'Clear key')}</button>
+          )}
+        </>
+      )}
+      {!!windows?.length && <Limits windows={windows} />}
+    </div>
+  );
+}
+const capability: Record<string, string> = {
+  cursor: 'SDK',
+  opencode: 'CLI / HTTP',
+  antigravity: 'ACP',
+  acpRegistry: 'ACP',
+  [gateway]: 'API',
+};
+function Instance({
+  provider: p,
+  account,
+  reload,
+  expanded,
+  expand,
+}: {
+  provider: Provider;
+  account: Account | undefined;
+  reload: () => Promise<void>;
+  expanded: boolean;
+  expand: (next: boolean, focus?: boolean) => void;
+}) {
+  const { api, config, project, scoped, t, run, server, overrides, report } = useSettings();
+  const id = p.instanceId;
+  const panelId = useId();
+  const instances = config.settings.providerInstances;
+  const existing = instances[id as keyof typeof instances];
+  const overridesById = overrides.providerInstances ?? {};
+  const enabled = providerEnabled(config, p, scoped ? project : null);
+  const isGateway = p.driver === gateway;
+  const [refreshing, busy] = useState(false);
+  const state = health(p, t);
+  const reason = p.unavailableReason ?? p.message ?? state.detail;
+  const refresh = async () => {
+    busy(true);
+    try {
+      await api.refreshProviders({ instanceId: id, refreshModels: true });
+    } finally {
+      busy(false);
+      await reload();
+    }
+  };
+  const mutate = (
+    providerInstanceMutation: NonNullable<Update['providerInstanceMutation']>,
+    patch: Update['patch'] = {},
+  ) =>
+    run(
+      async () => {
+        await api.updateSettings({ patch, providerInstanceMutation });
+        if (
+          providerInstanceMutation.operation === 'upsert' &&
+          providerInstanceMutation.instance.enabled !== false
+        )
+          await api.refreshProviders({ instanceId: id });
+        await reload();
+      },
+      t('已保存', 'Saved'),
+    );
   const instance = existing ?? { driver: p.driver };
   const settings =
     instance.config && typeof instance.config === 'object'
       ? (instance.config as Record<string, unknown>)
       : {};
   const custom: unknown[] = Array.isArray(settings.customModels) ? settings.customModels : [];
-  const slug = (entry: unknown) =>
-    typeof entry === 'string'
-      ? entry
-      : entry && typeof entry === 'object' && 'slug' in entry
-        ? String(entry.slug)
-        : '';
+  const save = (
+    config: Record<string, unknown>,
+    displayName = instance.displayName,
+    patch?: Update['patch'],
+  ) => mutate({ operation: 'upsert', instanceId: id, instance: { ...instance, displayName, config } }, patch);
+  const canRemoveGateway = !!account && !account.hasSecret;
+  const name = p.displayName || driverName(p.driver, t);
+  const hasDetails =
+    !scoped || !!p.models.length || (enabled && !!(account?.account || account?.usageLimits?.windows.length));
   return (
-    <div className="ps-instance">
-      <div className="ps-row">
-        <span>
-          <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
-            {p.displayName ?? id}
-            <span aria-hidden>{expanded ? '⌄' : '›'}</span>
-          </button>
-          {enabled && (
-            <small>
-              {[
-                p.availability === 'unavailable'
-                  ? t('驱动不可用', 'Driver unavailable')
-                  : p.status === 'error'
-                    ? t('连接失败', 'Connection failed')
-                    : '',
-                p.auth.status === 'authenticated'
-                  ? t('已登录', 'Signed in')
-                  : p.auth.status === 'unauthenticated' && !isGateway
-                    ? t('未登录', 'Signed out')
-                    : '',
-                p.models.length ? t(`${p.models.length} 个模型`, `${p.models.length} models`) : '',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </small>
+    <article className="ps-instance" data-expanded={expanded && hasDetails} data-instance={id}>
+      <div className="ps-instance-head">
+        <button
+          className="ps-disclose"
+          aria-expanded={hasDetails ? expanded : undefined}
+          aria-controls={expanded && hasDetails ? panelId : undefined}
+          disabled={!hasDetails}
+          onClick={() => expand(!expanded)}
+        >
+          <span className="ps-provider-icon">
+            <ProviderIcon driver={p.driver} />
+          </span>
+          <strong>{name}</strong>
+          {enabled ? (
+            <>
+              {p.version && <code>{p.version.replace(/^v?(?=\d)/, 'v')}</code>}
+              <span className="ps-status" data-tone={state.tone}>
+                {state.label}
+              </span>
+              {!expanded && p.models.length > 0 && (
+                <span className="ps-model-count">
+                  {t(
+                    `${p.models.length} 个模型`,
+                    `${p.models.length} ${p.models.length === 1 ? 'model' : 'models'}`,
+                  )}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="ps-capability">{capability[p.driver] ?? 'CLI'}</span>
           )}
-        </span>
+          {hasDetails && <ChevronDown />}
+        </button>
         {enabled && (
-          <Icon title={t('刷新模型', 'Refresh models')} onClick={() => run(refresh)}>
+          <Icon
+            disabled={refreshing}
+            aria-busy={refreshing}
+            title={`${t('刷新模型', 'Refresh models')} · ${name}`}
+            onClick={() => run(refresh)}
+          >
             <RefreshCw />
           </Icon>
         )}
-        <Toggle
-          label={id}
-          value={enabled}
-          onChange={(value) =>
-            scoped
-              ? server({ providerInstances: { ...overridesById, [id]: { enabled: value } } })
-              : mutate({ operation: 'upsert', instanceId: id, instance: { ...instance, enabled: value } })
-          }
-        />
         {scoped && Object.hasOwn(overridesById, id) && (
-          <button
+          <Icon
+            title={`${t('重置项目覆写', 'Reset project override')} · ${name}`}
             onClick={() =>
               server({
                 providerInstances: Object.fromEntries(
@@ -167,156 +364,81 @@ function Instance({
               })
             }
           >
-            {t('重置', 'Reset')}
-          </button>
+            <RotateCcw />
+          </Icon>
         )}
+        <Toggle
+          label={name}
+          value={enabled}
+          onChange={async (value) => {
+            const ok = scoped
+              ? await server({ providerInstances: { ...overridesById, [id]: { enabled: value } } })
+              : await mutate({
+                  operation: 'upsert',
+                  instanceId: id,
+                  instance: { ...instance, enabled: value },
+                });
+            if (ok) expand(value, true);
+          }}
+        />
       </div>
-      {expanded && (
-        <div className="ps-instance-details">
-          <small>
-            {[account?.account?.replace(/^[^@]+@/, '•••@'), p.version, p.message].filter(Boolean).join(' · ')}
-          </small>
-          {enabled && account?.usageLimits && <Limits windows={account.usageLimits.windows} />}
-          {!scoped && (
-            <>
-              {enabled && account?.enabled && (
-                <div className="ps-inline ps-account">
-                  {account.canLogin &&
-                    (account.methods.length ? (
-                      account.methods.map((method) => (
-                        <button key={method.id} onClick={() => open('login', method.id)}>
-                          {t('登录', 'Sign in')} · {method.name}
-                        </button>
-                      ))
-                    ) : (
-                      <button onClick={() => open('login')}>{t('登录', 'Sign in')}</button>
-                    ))}
-                  {account.canLogout && (
-                    <button onClick={() => open('logout')}>{t('退出登录', 'Sign out')}</button>
-                  )}
-                  {account.canSetSecret && (
-                    <button onClick={() => open('setSecret')}>
-                      {account.hasSecret ? t('更换密钥', 'Replace key') : t('设置密钥', 'Set key')}
-                    </button>
-                  )}
-                  {account.canSetSecret && account.hasSecret && (
-                    <button onClick={() => open('clearSecret')}>{t('清除密钥', 'Clear key')}</button>
-                  )}
-                </div>
+      {enabled && reason && state.tone !== 'success' && state.tone !== 'muted' && (
+        <div className="ps-provider-notice" data-tone={state.tone}>
+          <AlertCircle />
+          <span>{diagnostic(reason)}</span>
+        </div>
+      )}
+      {expanded && hasDetails && (
+        <div className="ps-instance-details" id={panelId}>
+          {enabled && (
+            <AccountActions
+              provider={p}
+              account={account}
+              refresh={refresh}
+              reload={reload}
+              install={!!(p.enabled && !p.installed && p.setup?.canInstall && !settings.binaryPath)}
+            />
+          )}
+          {enabled && !scoped && !p.installed && p.driver === 'antigravity' && (
+            <small className="ps-path-hint">
+              {t(
+                '自定义路径请选择与 localharness_external 同目录的 agy_acp_server.par。',
+                'For a custom path, select agy_acp_server.par beside localharness_external.',
               )}
-              <form
-                key={JSON.stringify([p.displayName, settings.baseUrl, settings.binaryPath])}
-                onSubmit={async (e) => {
-                  const form = e.currentTarget,
-                    f = formValues(e);
-                  const next = { ...settings };
-                  if (isGateway) {
-                    const baseUrl = gatewayBase(f('baseUrl'));
-                    if (!baseUrl) return report(invalidEndpoint(t));
-                    if (baseUrl !== account?.baseUrl && (!account || account.hasSecret))
-                      return report(
-                        t('换址前请先清除原密钥', 'Clear the existing key before changing the address'),
-                      );
-                    next.baseUrl = baseUrl;
-                  } else {
-                    const model = f('model');
-                    if (model && !custom.some((item) => slug(item) === model))
-                      next.customModels = [...custom, model];
-                    if (f('binary')) next.binaryPath = f('binary');
-                    else delete next.binaryPath;
-                  }
-                  if (
-                    await mutate({
-                      operation: 'upsert',
-                      instanceId: id,
-                      instance: { ...instance, displayName: f('name'), config: next },
-                    })
-                  )
-                    form.reset();
-                }}
-              >
-                <input
-                  name="name"
-                  required
-                  defaultValue={p.displayName ?? id}
-                  placeholder={t('实例名称', 'Display name')}
-                />
-                {isGateway ? (
-                  <Endpoint value={String(settings.baseUrl ?? '')} />
-                ) : (
-                  <>
-                    <input
-                      name="binary"
-                      defaultValue={typeof settings.binaryPath === 'string' ? settings.binaryPath : ''}
-                      placeholder={t('CLI 可执行路径', 'CLI executable')}
-                    />
-                    <input name="model" placeholder={t('添加自定义模型 ID', 'Add custom model ID')} />
-                  </>
-                )}
-                <div className="ps-inline">
-                  <button className="primary">{t('保存', 'Save')}</button>
-                  {existing && (
-                    <Remove
-                      onRemove={() => {
-                        if (isGateway && (!account || account.hasSecret))
-                          return report(t('删除前请先清除原密钥', 'Clear the existing key before removal'));
-                        void mutate({ operation: 'remove', instanceId: id });
-                      }}
-                    />
-                  )}
-                </div>
-              </form>
-              {custom.map((entry, i) => (
-                <div key={i} className="ps-row">
-                  <span>
-                    {slug(entry)} <small>{t('自定义模型', 'Custom model')}</small>
-                  </span>
-                  <Remove
-                    onRemove={() =>
-                      mutate({
-                        operation: 'upsert',
-                        instanceId: id,
-                        instance: {
-                          ...instance,
-                          config: { ...settings, customModels: custom.filter((_, index) => index !== i) },
-                        },
-                      })
+            </small>
+          )}
+          <ProviderModels
+            provider={p}
+            custom={custom}
+            canAdd={!isGateway && p.driver !== 'antigravity'}
+            save={(customModels, patch) => save({ ...settings, customModels }, instance.displayName, patch)}
+          />
+          {!scoped && (
+            <Connection
+              driver={p.driver}
+              name={name}
+              settings={settings}
+              canChangeUrl={(url) => canRemoveGateway || url === account?.baseUrl}
+              save={(displayName, config) => save(config, displayName)}
+              builtin={id === p.driver}
+              remove={
+                existing
+                  ? () => {
+                      if (isGateway && !canRemoveGateway)
+                        return report(t('删除前请先清除原密钥', 'Clear the existing key before removal'));
+                      void mutate({ operation: 'remove', instanceId: id });
                     }
-                  />
-                </div>
-              ))}
-              {p.models.map((m) => {
-                const yes = favorites.some((f) => f.provider === id && f.model === m.slug);
-                return (
-                  <button
-                    className="ps-favorite"
-                    key={m.slug}
-                    onClick={() =>
-                      run(() =>
-                        api.updateSettings({
-                          patch: {
-                            favorites: yes
-                              ? favorites.filter((f) => f.provider !== id || f.model !== m.slug)
-                              : [...favorites, { provider: id, model: m.slug }],
-                          },
-                        }),
-                      )
-                    }
-                  >
-                    <Star fill={yes ? 'currentColor' : 'none'} />
-                    {m.name}
-                  </button>
-                );
-              })}
-            </>
+                  : undefined
+              }
+            />
           )}
         </div>
       )}
-    </div>
+    </article>
   );
 }
 export function Providers() {
-  const { config, t, run, api, server, scoped, overrides, query, report } = useSettings();
+  const { config, t, api, server, scoped, project, overrides, query, report } = useSettings();
   const selected = Object.hasOwn(overrides, 'defaultModelSelection')
     ? overrides.defaultModelSelection
     : config.settings.defaultModelSelection;
@@ -333,42 +455,76 @@ export function Providers() {
       version.current++;
     };
   }, [config.providers, config.usageLimitSources]);
-  const [driver, choose] = useState(gateway);
   const visible = config.providers.filter((p) =>
     fuzzy(
       [
         p.displayName,
         p.driver,
         p.instanceId,
-        ...p.models.map((m) => m.name),
-        t('模型收藏 密钥 登录 认证 配额 限额 网关 实例', 'Favorites keys authentication limits instance'),
+        ...p.models.flatMap((m) => [m.name, m.slug]),
+        t(
+          '模型收藏 密钥 登录 认证 配额 限额 网关 实例 自定义 连接 高级配置 路径',
+          'Favorites keys authentication limits instance custom connection advanced path',
+        ),
       ].join(' '),
       query,
     ),
   );
-  const enabled = (p: Provider) => isEnabled(p, overrides);
-  const inactive = visible.filter((p) => !enabled(p));
+  const enabled = visible.filter((p) => providerEnabled(config, p, scoped ? project : null));
+  const inactive = visible.filter((p) => !providerEnabled(config, p, scoped ? project : null));
+  const [open, setOpen] = useState<string | null>(enabled[0]?.instanceId ?? null);
+  const pendingFocus = useRef<string | null>(null);
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (!id) return;
+    const head = document.querySelector<HTMLElement>(`[data-instance="${CSS.escape(id)}"] .ps-instance-head`);
+    if (!head) return;
+    pendingFocus.current = null;
+    head.querySelector<HTMLElement>('.ps-switch')?.focus({ preventScroll: true });
+    head.scrollIntoView({
+      block: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }, [open, config.providers, overrides]);
   const row = (p: Provider) => (
     <Instance
       key={p.instanceId}
       provider={p}
       account={accounts?.instances.find((a) => a.instanceId === p.instanceId)}
       reload={reload}
+      expanded={open === p.instanceId}
+      expand={(next, focus) => {
+        if (focus) pendingFocus.current = p.instanceId;
+        setOpen(next ? p.instanceId : null);
+      }}
     />
   );
   return (
     <>
+      {!scoped &&
+        fuzzy(
+          t('添加 Provider 实例 OpenAI 兼容网关', 'Add provider instance OpenAI-compatible gateway'),
+          query,
+        ) && (
+          <AddInstance
+            created={(id) => {
+              pendingFocus.current = id;
+              setOpen(id);
+            }}
+          />
+        )}
       <Row label={t('默认模型与推理档位', 'Default model and reasoning')} setting="defaultModelSelection">
         <Model value={selected} onChange={(value) => server({ defaultModelSelection: value ?? null })} />
       </Row>
-      {visible.filter(enabled).map(row)}
+      {enabled.map(row)}
       {!!inactive.length && (
-        <details open={!!query}>
-          <summary>
-            {t('未启用', 'Inactive')} · {inactive.length}
-          </summary>
+        <div className="ps-inactive">
+          <h2>
+            {t('未启用', 'Inactive')}
+            <span>{inactive.length}</span>
+          </h2>
           {inactive.map(row)}
-        </details>
+        </div>
       )}
       {!query &&
         accounts?.sources.map(
@@ -391,60 +547,6 @@ export function Providers() {
                 )}
               </details>
             ),
-        )}
-      {!scoped &&
-        fuzzy(
-          t('添加 Provider 实例 OpenAI 兼容网关', 'Add provider instance OpenAI-compatible gateway'),
-          query,
-        ) && (
-          <details>
-            <summary>
-              <Plus />
-              {t('添加实例', 'Add instance')}
-            </summary>
-            <form
-              onSubmit={async (e) => {
-                const f = formValues(e),
-                  form = e.currentTarget;
-                const baseUrl = gatewayBase(f('baseUrl'));
-                if (driver === gateway && !baseUrl) return report(invalidEndpoint(t));
-                if (
-                  await run(() =>
-                    api.updateSettings({
-                      patch: {},
-                      providerInstanceMutation: {
-                        operation: 'create',
-                        instanceId: 'p-' + uid(),
-                        instance: {
-                          driver,
-                          displayName: f('name'),
-                          enabled: true,
-                          ...(baseUrl ? { config: { baseUrl } } : {}),
-                        },
-                      },
-                    }),
-                  )
-                ) {
-                  form.reset();
-                  form.closest('details')!.open = false;
-                }
-              }}
-            >
-              <Select
-                name="driver"
-                label={t('服务类型', 'Provider type')}
-                value={driver}
-                onChange={choose}
-                items={[...new Set([gateway, ...config.providers.map((p) => p.driver)])].map((value) => ({
-                  value,
-                  label: value === gateway ? t('OpenAI 兼容网关', 'OpenAI-compatible') : value,
-                }))}
-              />
-              <input name="name" required placeholder={t('名称', 'Name')} />
-              {driver === gateway && <Endpoint />}
-              <button className="primary">{t('添加', 'Add')}</button>
-            </form>
-          </details>
         )}
     </>
   );
@@ -506,7 +608,10 @@ function Presets() {
               add(false);
           }}
         >
-          <input required name="name" autoFocus placeholder={t('预设名', 'Preset name')} />
+          <label className="ps-control ps-grow">
+            {t('预设名', 'Preset name')}
+            <input required name="name" autoFocus />
+          </label>
           <button>{t('创建', 'Create')}</button>
         </form>
       )}
@@ -526,30 +631,39 @@ function Presets() {
               <div className="ps-role" key={r.id}>
                 <details>
                   <summary>{roleLabel(r.name)}</summary>
-                  <Field
-                    label={t('角色名', 'Role name')}
-                    value={r.name}
-                    onChange={(name) => patch({ name })}
-                  />
-                  <Choice
-                    label={t('职责', 'Responsibility')}
-                    value={r.role}
-                    options={{
-                      general: t('通用', 'General'),
-                      research: t('研究', 'Research'),
-                      implementation: t('开发', 'Development'),
-                      test: t('验证', 'Test'),
-                      review: t('复审', 'Review'),
-                      design: t('设计', 'Design'),
-                    }}
-                    onChange={(role) => patch({ role })}
-                  />
-                  <Field
-                    label={t('任务', 'Task')}
-                    lines
-                    value={r.task}
-                    onChange={(task) => patch({ task })}
-                  />
+                  <label className="ps-control">
+                    {t('角色名', 'Role name')}
+                    <Field
+                      label={t('角色名', 'Role name')}
+                      value={r.name}
+                      onChange={(name) => patch({ name })}
+                    />
+                  </label>
+                  <label className="ps-control">
+                    {t('职责', 'Responsibility')}
+                    <Choice
+                      label={t('职责', 'Responsibility')}
+                      value={r.role}
+                      options={{
+                        general: t('通用', 'General'),
+                        research: t('研究', 'Research'),
+                        implementation: t('开发', 'Development'),
+                        test: t('验证', 'Test'),
+                        review: t('复审', 'Review'),
+                        design: t('设计', 'Design'),
+                      }}
+                      onChange={(role) => patch({ role })}
+                    />
+                  </label>
+                  <label className="ps-control">
+                    {t('任务', 'Task')}
+                    <Field
+                      label={t('任务', 'Task')}
+                      lines
+                      value={r.task}
+                      onChange={(task) => patch({ task })}
+                    />
+                  </label>
                 </details>
                 <Model value={r.modelSelection} onChange={(modelSelection) => patch({ modelSelection })} />
                 <div className="ps-inline">
@@ -571,7 +685,7 @@ function Presets() {
               </div>
             );
           })}
-          <details>
+          <details className="ps-add">
             <summary>
               <Plus />
               {t('添加角色', 'Add role')}
@@ -589,8 +703,14 @@ function Presets() {
                   form.reset();
               }}
             >
-              <input required name="name" placeholder={t('名称', 'Name')} />
-              <textarea name="task" required placeholder={t('任务', 'Task')} />
+              <label className="ps-control ps-wide">
+                {t('角色名', 'Role name')}
+                <input required name="name" />
+              </label>
+              <label className="ps-control ps-wide">
+                {t('任务', 'Task')}
+                <textarea name="task" required />
+              </label>
               <button>{t('添加', 'Add')}</button>
             </form>
           </details>
@@ -631,23 +751,28 @@ export function Workflow() {
         ].join(' '),
         query,
       ) && <Presets />}
-      <Row label={t('默认审批策略', 'Default permissions')} setting="defaultRuntimeMode">
-        <Choice
-          label="Permissions"
-          value={overrides.defaultRuntimeMode ?? config.settings.defaultRuntimeMode}
-          options={{
-            'approval-required': t('需要授权', 'Approval required'),
-            'auto-accept-edits': t('自动接受编辑', 'Accept edits'),
-            auto: t('自动', 'Auto'),
-            'full-access': t('完全访问', 'Full access'),
-          }}
-          onChange={(defaultRuntimeMode) => server({ defaultRuntimeMode })}
+      <Group>
+        <Row label={t('默认审批策略', 'Default permissions')} setting="defaultRuntimeMode">
+          <Choice
+            label={t('审批策略', 'Permissions')}
+            value={overrides.defaultRuntimeMode ?? config.settings.defaultRuntimeMode}
+            options={{
+              'approval-required': t('需要授权', 'Approval required'),
+              'auto-accept-edits': t('自动接受编辑', 'Accept edits'),
+              auto: t('自动', 'Auto'),
+              'full-access': t('完全访问', 'Full access'),
+            }}
+            onChange={(defaultRuntimeMode) => server({ defaultRuntimeMode })}
+          />
+        </Row>
+        <Basic
+          label={t('重复打回时提议规则', 'Suggest rules for repeated corrections')}
+          pref="suggestRules"
         />
-      </Row>
-      <Basic label={t('重复打回时提议规则', 'Suggest rules for repeated corrections')} pref="suggestRules" />
-      {v.suggestRules && (
-        <Basic label={t('打回次数', 'Correction threshold')} pref="seenThreshold" range={[2, 10000]} />
-      )}
+        {v.suggestRules && (
+          <Basic label={t('打回次数', 'Correction threshold')} pref="seenThreshold" range={[2, 10000]} />
+        )}
+      </Group>
       {book &&
         project &&
         fuzzy(
@@ -720,8 +845,11 @@ export function Workflow() {
                 )}
               </div>
             ))}
-            <details>
-              <summary>{t('提议规则', 'Propose rule')}</summary>
+            <details className="ps-add">
+              <summary>
+                <Plus />
+                {t('提议规则', 'Propose rule')}
+              </summary>
               <form
                 onSubmit={async (e) => {
                   const f = formValues(e),
@@ -730,14 +858,22 @@ export function Workflow() {
                     form.reset();
                 }}
               >
-                <input required name="scope" defaultValue={project.title} />
-                <textarea required name="text" />
+                <label className="ps-control ps-wide">
+                  {t('作用域', 'Scope')}
+                  <input required name="scope" defaultValue={project.title} />
+                </label>
+                <label className="ps-control ps-wide">
+                  {t('规则内容', 'Rule')}
+                  <textarea required name="text" />
+                </label>
                 <button>{t('提交待审', 'Submit for review')}</button>
               </form>
             </details>
           </div>
         )}
-      <Basic pref="memoryEnabled" label={t('使用项目记忆', 'Use project memory')} />
+      <Group>
+        <Basic pref="memoryEnabled" label={t('使用项目记忆', 'Use project memory')} />
+      </Group>
       {project && <Library memory />}
     </>
   );

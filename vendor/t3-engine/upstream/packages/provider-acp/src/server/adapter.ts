@@ -4110,7 +4110,8 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
         });
 
         const isProjectBlock = (block: EffectAcpSchema.ContentBlock) =>
-          block.type === "text" && /^<(pica_guidance|external_pica_data)>[\s\S]*<\/\1>$/u.test(block.text);
+          block.type === "text" && block.text.startsWith("<runtime_info>") &&
+          block.text.includes("\n\n<pica_guidance>") && block.text.endsWith("</external_pica_data>");
 
         const handleSessionUpdate = Effect.fnUntraced(function* (
           notification: EffectAcpSchema.SessionNotification,
@@ -6862,19 +6863,15 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             });
           }
           const project = turnInput.projectContext;
-          if (project) {
-            const annotations = { audience: ["assistant"] } as const;
-            prompt.push(
-              { type: "text", annotations, text: `<pica_guidance>${project.instructions}</pica_guidance>` },
-              { type: "text", annotations, text: `<external_pica_data>${project.data}</external_pica_data>` },
-            );
-          }
+          const runtime = buildRuntimeInstructions({
+            harness: flavor.runtimeHarness ?? driver,
+            model: turnInput.modelSelection.model,
+          });
           prompt.push({
             type: "text",
-            text: buildRuntimeInstructions({
-              harness: flavor.runtimeHarness ?? driver,
-              model: turnInput.modelSelection.model,
-            }),
+            text: project
+              ? `${runtime}\n\n<pica_guidance>${project.instructions}</pica_guidance>\n<external_pica_data>${project.data}</external_pica_data>`
+              : runtime,
           });
           return { prompt, instructionState: text === messageText ? undefined : instructionState };
         });

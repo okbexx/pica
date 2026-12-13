@@ -21,7 +21,7 @@ import {
   validateTarget,
 } from "./product-git.ts";
 import { z } from "zod";
-import { makeProviderAuth, providerAccounts, setProviderSecret } from "./provider-auth.ts";
+import { makeProviderAuth, providerAccounts, providerInstall, setProviderSecret } from "./provider-auth.ts";
 import { discover, setConnectorToken, share } from "./product-connectors.ts";
 import { inputs, type ProductInput } from "./product-contract.ts";
 import { importHistory } from "./product-history.ts";
@@ -127,6 +127,7 @@ function operations(store: ProductStore, token: string, companion: Companion) {
       Effect.tryPromise(() => companion.approve(id, fingerprint))),
     companionRevoke: operation(inputs.companionRevoke, ({ id }) => Effect.sync(() => companion.revoke(id))),
     providerAccounts: operation(inputs.providerAccounts, () => providerAccounts()),
+    providerInstall: operation(inputs.providerInstall, providerInstall),
     providerAuth: operation(inputs.providerAuth, makeProviderAuth()),
     setProviderSecret: operation(inputs.setProviderSecret, setProviderSecret),
     snapshot: scoped(inputs.snapshot, (space) => Effect.sync(() => snapshot(space))),

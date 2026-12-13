@@ -15,6 +15,7 @@ export const productCommands = [
   "companionApprove",
   "companionRevoke",
   "providerAccounts",
+  "providerInstall",
   "snapshot",
   "sceneAt",
   "edit",

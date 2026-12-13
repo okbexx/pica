@@ -209,7 +209,7 @@ export function createPreview(window: BrowserWindow, daemon: DesktopDaemon) {
     async pick(input) {
       const tab = current(input);
       if (tab.recorder) throw new Error('请停止录制后再圈点。');
-      return tab.guest.pickElement();
+      return tab.guest.pickElement(input.locale === 'en' ? 'en' : 'zh-CN');
     },
     async cancelPick(input) { await current(input).guest.cancelPickElement(); },
     async capture(input) {

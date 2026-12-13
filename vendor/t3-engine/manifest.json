@@ -12,11 +12,11 @@
   "packages": {
     "apps/desktop": {
       "files": 7,
-      "sha256": "3d78de70427c137e23c75cf72c49cc5472f95ce9fc1ad9a61d68fc10dd01311b"
+      "sha256": "d2d18049b26ecd84501b1b6f280fea2f0610dd6b2ef702bf5f2f5eadeceffbbe"
     },
     "apps/server": {
       "files": 375,
-      "sha256": "2c055fc9937a2a62e823c3cbbdc5aea70056484e3e891e3ead53a4ce790d37c0"
+      "sha256": "88a95a6e8d030a9b30c8dcebd67d96bc3ce6c1bb9d15c73839018d73c1563d93"
     },
     "packages/client-runtime": {
       "files": 20,
@@ -40,11 +40,11 @@
     },
     "packages/provider-acp": {
       "files": 10,
-      "sha256": "de79adcfc1118d170cbafe2a9419d84febfbe12601eb01d3c18802e6c76b0ceb"
+      "sha256": "80d0facda3472b4f515e6e5e6f2d58dd73b451d14c718a0529edc6f76dde943f"
     },
     "packages/provider-core": {
       "files": 46,
-      "sha256": "25dd584c0c6cde5d371468a185f24d47e00bbe2c67c74664e9fa268d03542f17"
+      "sha256": "44b4120299002b7b74c97e44e36c194fc87c0777f3b3810a42cf495dae378247"
     },
     "packages/provider-cursor": {
       "files": 23,
@@ -102,6 +102,7 @@
     "apps/server/src/orchestration-v2/Orchestrator.ts": "5e889b17eb976c0fa07836454017c6519fe95ddd",
     "apps/server/src/orchestration-v2/RunExecutionService.ts": "510d18391c92971e790334278892cf0639e61659",
     "apps/server/src/preview/PortScanner.ts": "84a80ff965114eb1c40464b20d69a946a98f42e6",
+    "apps/server/src/provider/CodexAuthCallbackPage.ts": "66b5543523c03e94f336ef10e22235f7ae5e4737",
     "apps/server/src/provider/ProviderInstanceRegistry.ts": "8b0ca5d6404af2ca596f7a9c9cb460a1d88989a6",
     "apps/server/src/provider/ProviderInstanceRegistryHydration.ts": "7940ea56220ebdf0b0e4011554a489b2ee4baaf2",
     "apps/server/src/provider/ProviderRegistry.ts": "0e2c50e6670ea9f0d9e249ce086a0c704ae11502",
@@ -142,6 +143,7 @@
     "packages/provider-core/package.json": "7003e0a82c9b86f66cc7e69c1f8236ed8ec11948",
     "packages/provider-core/src/server/McpProviderSessions.ts": "8f22c33d2149646039caac204343ffd9c062d98a",
     "packages/provider-core/src/server/ProviderAdapter.ts": "4d7cc3136c62596401b068aee565998350dcc73a",
+    "packages/provider-core/src/server/failure.ts": "45c90822aaf3fb3cea8a1426397497c2ee64c826",
     "packages/provider-core/src/server/providerAuthFlow.ts": "9f4716a09cd1b4962df5dbb61a81545b237670c5",
     "packages/provider-cursor/package.json": "1b4aa9f332839e50d7add8023d91fea49c671b5e",
     "packages/provider-cursor/src/server/adapter.ts": "0d3815c0cfce03dcdd5e02cb886a4f46e1adeec3",

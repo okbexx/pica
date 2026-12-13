@@ -22,13 +22,13 @@ import { Providers, Workflow } from './Models.tsx';
 import { Tasks, Delivery, Git } from './Development.tsx';
 import { Extensions, System } from './System.tsx';
 import './settings.css';
-export default function SettingsView(props: SettingsViewProps) {
+export default function SettingsView(props: SettingsViewProps & { showProviders: boolean }) {
   return <Panel key={props.project?.id} {...props} />;
 }
-function Panel(props: SettingsViewProps) {
+function Panel(props: SettingsViewProps & { showProviders: boolean }) {
   const { api, project, t, report, notify, refreshSettings, config } = props;
-  const [scoped, scope] = useState(!!project),
-    [domain, go] = useState(0),
+  const [scoped, scope] = useState(false),
+    [domain, go] = useState(props.showProviders ? 3 : 0),
     [term, search] = useState(''),
     [data, set] = useState<ProductOutput['preferences']>(),
     [book, read] = useState<ProductSnapshot>();
@@ -155,7 +155,7 @@ function Panel(props: SettingsViewProps) {
   const query = term.trim();
   return (
     <main className="ps-root">
-      <header className="drag">
+      <header className="drag ps-titlebar">
         <strong>
           <Logo />
           {t('系统设置', 'Settings')}
@@ -165,6 +165,7 @@ function Panel(props: SettingsViewProps) {
           <input
             type="search"
             ref={input}
+            aria-label={t('搜索设置项', 'Find settings')}
             placeholder={t('搜索设置项…', 'Find settings…')}
             value={term}
             onChange={(e) => search(e.target.value)}
@@ -244,7 +245,7 @@ function Panel(props: SettingsViewProps) {
                     server,
                   }}
                 >
-                  <section className="ps-page">
+                  <section className={Page === Providers ? 'ps-page ps-providers' : 'ps-page'}>
                     <h1>{names[i]}</h1>
                     <Page />
                   </section>
