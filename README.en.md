@@ -6,9 +6,9 @@ Pica is an open-source desktop workspace for building software with coding agent
 
 Open **Releases** for the Apple silicon disk image, Android APK and 50-second launch film. The Mac build has an ad hoc signature and no Apple notarization ticket. If macOS blocks it, use the source instructions below.
 
-[![Pica after an agent renamed the submit button, with the same three photos selected in the live preview](docs/design/gallery/workspace.png)](docs/design/gallery/README.md)
+[![Orbit invitation changes and boundary checks in the Pica workbench](docs/design/gallery/workspace.png)](docs/design/gallery/README.md)
 
-**How many photos can a client select?** In a live test, Pica read the album tool's source and found a limit of seven. We edited the product book, then raised the limit to 19 in code. Pica proposed a revision on the next check. The approved text stayed intact until we accepted the change.
+**Can someone join after an invitation expires?** In the Orbit example, new links last 72 hours while existing links keep their original deadlines. Trace creation and confirmation on the canvas, test the exact expiration instant in the terminal, and record the rule in the product book. [Follow the review workflow](docs/guide/en/workflows.md)　·　[Acceptance record](docs/ENGINE-ACCEPTANCE.md#桌面与产品)
 
 ## Run locally
 
@@ -35,7 +35,7 @@ The local service stores its data in `~/.pica` by default. Agents receive the co
 
 Scan the short-lived QR code in desktop settings. Compare the fingerprints and grant access to the projects you need. Hold a screenshot on your phone to see the original in place. When you leave a comment, the receipt shows when your computer receives it and when it saves your feedback. Starting tasks and delivering changes each require separate permission.
 
-[Pairing and updates](docs/guide/en/quickstart.md#review-a-change-from-your-phone)　·　[Android and iOS projects](packages/mobile/README.md)　·　[Self-host a relay](docs/guide/en/self-hosting.md)
+[Pairing and updates](docs/guide/en/mobile.md)　·　[Android and iOS projects](packages/mobile/README.md)　·　[Self-host a relay](docs/guide/en/self-hosting.md)
 
 [![The live canvas connects album creation, invitations, photo selection, and the receipt](docs/design/gallery/canvas-live.png)](docs/design/gallery/README.md)
 

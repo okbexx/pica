@@ -670,13 +670,13 @@ body:has(dialog[open]) {
   color: var(--text);
   width: fit-content;
 }
-summary:before {
+.edition summary:before {
   content: "+";
   display: inline-block;
   margin-right: 7px;
   font-family: var(--mono);
 }
-[open] > summary:before {
+.edition [open] > summary:before {
   content: "−";
 }
 .hash {
@@ -709,10 +709,10 @@ summary:before {
   width: min(calc(100% - var(--edge) * 2), 1280px);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 210px minmax(0, 710px) 192px;
+  grid-template-columns: 220px minmax(0, 710px) 192px;
   justify-content: space-between;
   gap: 5%;
-  padding: 58px 0 96px;
+  padding: 42px 0 96px;
 }
 .reader aside,
 .toc {
@@ -761,22 +761,25 @@ summary:before {
 .reader aside a {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 10px 13px;
-  margin: 4px 0;
+  padding: 8px 10px;
+  margin: 2px 0;
   border-radius: 8px;
 }
-.reader aside small {
+.reader aside section + section {
+  margin-top: 22px;
+}
+.reader aside h2 {
+  margin: 0 10px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   color: var(--muted);
-  font: 12px var(--mono);
 }
 .reader aside a[aria-current] {
   background: var(--soft);
   font-weight: 600;
   color: var(--ink);
-}
-.reader aside a[aria-current] small {
-  color: var(--signal);
+  box-shadow: inset 2px 0 var(--accent);
 }
 .breadcrumb {
   font-size: 14px;
@@ -784,7 +787,7 @@ summary:before {
   display: flex;
   align-items: center;
   gap: 11px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 .breadcrumb span {
   color: var(--accent);
@@ -809,8 +812,8 @@ article h1 {
 }
 article h1 + p {
   font-size: 18px;
-  line-height: 1.82;
-  margin-top: 22px;
+  line-height: 1.72;
+  margin-top: 16px;
 }
 article h2 {
   font-size: 26px;
@@ -853,6 +856,73 @@ article blockquote {
   padding-left: 20px;
   border-left: 2px solid var(--accent);
   margin: 24px 0;
+}
+.callout {
+  --tone: light-dark(#315f94, #9fc6ef);
+  margin: 22px 0;
+  padding: 13px 17px;
+  border: 1px solid color-mix(in srgb, var(--tone) 23%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 6%, var(--surface));
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.callout.tip {
+  --tone: var(--good);
+}
+.callout.important {
+  --tone: light-dark(#6151a0, #c3b6ff);
+}
+.callout.warning {
+  --tone: light-dark(#944709, #ffbd72);
+}
+.callout > strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--tone);
+  font-size: 14px;
+}
+.callout > p {
+  margin: 4px 0 0;
+}
+article figure {
+  margin: 22px auto;
+}
+article figure + h2 {
+  margin-top: 30px;
+  padding-top: 0;
+  border: 0;
+}
+:root[data-theme="dark"] picture[data-variant="light"],
+:root:not([data-theme="dark"]) picture[data-variant="dark"] {
+  display: none;
+}
+article .portrait {
+  max-width: 302px;
+}
+article picture,
+article img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+article picture {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 5px 20px #1118270a;
+}
+article img {
+  margin: auto;
+}
+article figcaption {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
 }
 article strong {
   color: var(--ink);
@@ -906,6 +976,7 @@ article code {
   padding: 0;
 }
 .hljs-built_in,
+.hljs-attr,
 .hljs-attribute,
 .hljs-keyword,
 .hljs-variable {
@@ -1255,14 +1326,34 @@ td {
   }
   .reader aside summary {
     display: block;
-    line-height: 42px;
+    padding: 10px 0;
+    line-height: 1.5;
+    cursor: pointer;
     color: var(--ink);
   }
+  .reader aside summary::after {
+    content: "";
+    display: inline-block;
+    margin: 0 0 3px 9px;
+    width: 6px;
+    height: 6px;
+    border: solid var(--muted);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .reader aside details[open] summary::after {
+    transform: rotate(225deg);
+    margin-bottom: 0;
+  }
   .reader aside details {
+    min-width: 0;
     width: 100%;
   }
   .reader aside details nav {
     margin-top: 4px;
+  }
+  .reader aside details .compact {
+    margin-top: 20px;
   }
   .reader aside:has([open]) {
     flex-direction: column;
@@ -1280,6 +1371,22 @@ td {
   }
   #search kbd {
     display: none;
+  }
+  .reader .table table {
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .reader :is(th, td) {
+    padding: 9px 8px;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .reader td:first-child {
+    min-width: 5.5em;
+  }
+  .reader th {
+    min-width: 4em;
   }
   .breadcrumb {
     display: none;

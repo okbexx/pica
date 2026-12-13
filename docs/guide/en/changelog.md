@@ -1,30 +1,36 @@
 # Changelog
 
-## 0.3.0
+v0.3.0 covers local development through remote review. Open existing projects directly and start product scans or phone pairing when you need them.
 
-### Daily work
+## v0.3.0 · Daily workbench
 
-- Try the 30-second tour without a model account. Rename a button in a local album, inspect the Git diff, hold to compare, and decide whether to keep the change.
-- Open several projects and work in the root checkout or a separate Git worktree. The inbox takes you back to threads that need an answer, permission, or review.
-- Reference a file, comment on a line in a diff, or select an element on a running page. Check the references and cropped screenshot in your draft before sending.
-- Closing the window keeps threads and terminals running. Reconnecting restores their state. Quit from the application menu to stop the local service.
+- An integrated title bar leaves more room for conversation. Settings include light and graphite themes, English and Chinese, project overrides, and on-device dictation.
+- `⌘K` searches threads, projects, messages, and common actions. `⌘⇧J` opens Preview, `⌘D` shows the diff, and `⌘J` toggles the terminal. See the [shortcut reference](workbench.md).
+- Work in parallel with local checkouts and Git worktrees. Queue follow-ups, steer, or interrupt. Approval requests and inbox items lead back to the originating thread.
+- File references, line comments, and bilingual preview annotations appear in your draft. Closing the window keeps tasks running. Reconnecting restores state.
 
-### Product review
+## Models and providers
 
-- Scan an existing project for chapters, scenarios, and connections. Later changes appear as proposals. The last approved text stays in place until you accept a revision.
-- Inspect pages and command-line entry points on the canvas. Open a scenario to review its evidence. Hold `Space` to compare paired captures taken under the same conditions.
-- Bind an approved plan to a thread to preserve its constraints and exclusions. Repeated corrections can produce a suggested rule that you review before it takes effect.
+- Connect Codex, Claude Code, Cursor SDK, Grok, OpenCode, Antigravity, Muse Code, Pi, ACP Registry, and custom OpenAI-compatible gateways. Supported instances offer official runtime installation in settings.
+- Instance cards show versions, sign-in status, and channels. Search the composer picker by channel, model, or instance. Favorites appear first, with diagnostics and a settings link for unavailable connections.
+- macOS cold starts restore the login shell environment within a time limit and merge `launchctl` and common tool paths. Ordinary direct turns without project context add no prompts, content blocks, or Claude submission hook. See [direct mode and troubleshooting](providers.md).
 
-### Settings and data
+## Live Canvas and product book
 
-- Use `⌘K` to find a thread. Switch between English and Chinese, choose light or graphite mode, and filter model lists from the keyboard.
-- Override global preferences for one project, edit workflow roles, schedule tasks, and authorize sharing tools. Import conversation history from an exported copy.
-- The local service uses its own directory at `~/.pica`. You can start with an empty workspace. See [Architecture and local data](architecture.md) for information about backups and credentials.
+- Live, X-Ray, and Timeline show current entry points, source verification, and historical evidence. Hold `Space` to see the baseline when matched captures are ready.
+- Code scans create drafts for review. Later proposals preserve approved text. Copy Markdown, export HTML, or [authorize MCP sharing](mcp.md).
+- Pica Flow supports project roles, versioned plan bindings, and review in the same workspace. Recurring corrections can become rule proposals for human approval. See the [review workflow](workflows.md).
 
-### Phone and self-hosting
+## Mobile companion and self-hosting
 
-- Pair your phone by scanning a code. Select projects and grant separate permissions to read, review, dispatch tasks, or deliver changes. Keep the latest conversation, review images, and pending actions on the phone.
-- Android checks for new releases in the app and verifies the digest, signature, and version before opening the system installer. The iOS project includes Xcode build instructions.
-- Run a [self-hosted relay](self-hosting.md) with Docker Compose. Messages and images are encrypted before upload and expire within 72 hours.
+- Android verifies APK updates before installation. iOS ships as an Xcode project. Pair by scanning a code, compare fingerprints, and grant view, review, task, and delivery permissions by project. Track offline actions through [three receipt states](mobile.md).
+- Run the encrypted relay with Docker Compose or Node 24. Start the local service independently with `pica --headless`. See [deployment and recovery](self-hosting.md).
 
-See the [engine verification guide](../../ENGINE-ACCEPTANCE.md) for the steps to reproduce the local checks.
+## Security and data isolation
+
+- `~/.pica` isolates engine and product data. Two SQLite databases use an event cursor to recover projections. A directory key protects credentials. Desktop diagnostics are redacted and rotated.
+- Preview pages run in a separate sandbox. Mobile messages and images are encrypted end to end. The relay retains ciphertext for up to 72 hours. See [architecture and data boundaries](architecture.md).
+
+## Verify the release
+
+Check diffs and comparisons in the [keyless tour](quickstart.md#try). Then use a separate project to verify model replies, worktree isolation, book revisions, and cellular receipts. Maintainers can follow the [acceptance record](../../ENGINE-ACCEPTANCE.md).

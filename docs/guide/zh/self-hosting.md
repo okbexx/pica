@@ -1,31 +1,35 @@
-# 自托管与本机服务
+# 自托管与无窗口运行
 
-代码、终端、模型和审批都在开发电脑上运行。桌面应用会自动管理本机服务。需要把它接到自己的宿主或进程管理器时，可以让服务单独运行。
+跨网审阅需要双方都能访问的密文投递服务。要让任务脱离桌面窗口运行，只需本机引擎。两者可以独立部署。
 
-**本机服务只监听回环地址。** 它能控制开发环境。请勿将其端口映射到公网，也不要把 `/ws`、`/mcp` 或 `/product` 配成公共反向代理入口。
+> [!WARNING]
+> 只公开投递服务。开发电脑的引擎能读写工作区，必须留在回环地址。不要把它的 `/ws`、`/product`、`/mcp` 或监听端口反向代理到公网。
 
-## 为手机部署独立的投递服务
+## 用 Docker Compose 运行中继
 
-在有 Docker Compose 的服务器上，从仓库根目录进入投递服务目录。只需要这一个容器和一个持久卷。开发电脑和手机都主动向它发起连接。
+在服务器的仓库根目录执行以下命令。
 
-```sh
+```bash
 cd packages/pica-relay
 docker compose up -d --build
 docker compose ps
 curl -fsS "http://127.0.0.1:${PICA_RELAY_PORT:-8787}/health"
 ```
 
-健康检查应返回 `{"ok":true}`。默认宿主端口为 `8787`，仅绑定回环地址。若端口已被占用，先 `export PICA_RELAY_PORT=18787` 再启动。容器将 `relay.sqlite` 和加密图片写入挂载在 `/data` 的 `mail` 卷。更新前备份此卷。`docker compose down` 保留卷，额外加 `-v` 会删除尚未送达的内容。
+返回 `{"ok":true}` 表示 HTTP 正常。默认绑定宿主 `127.0.0.1:8787`。端口冲突时，启动前设置 `PICA_RELAY_PORT`。`mail` 卷挂载到 `/data`，保存 `relay.sqlite` 和 `objects/`。升级前停服备份整个卷，保留卷重建容器。`docker compose down -v` 会删除未送达内容。
 
-也可直接运行 Node.js 24 服务。先在仓库根目录执行 `pnpm install --frozen-lockfile`，再指定独立、可写的数据目录。
+## 直接运行 Node 24
 
-```sh
+也可从仓库根目录运行以下命令，为单个进程指定独立可写目录。与 Compose 二选一，避免共用端口或数据目录。
+
+```bash
+pnpm install --frozen-lockfile
 PICA_RELAY_DATA="$HOME/.pica-relay" pnpm --filter @pica/relay start
 ```
 
-### 开放 HTTPS 和 WSS
+## 配置 HTTPS 和 WSS
 
-让自己的反向代理使用有效的 HTTPS 证书，将专用域名的流量转到上述回环端口。要与网站共用域名，可将下面的配置放入已有的 HTTPS 站点。结尾斜杠会去掉 `/sync/` 前缀。将端口改为你实际配置的值。
+把以下配置放入已有有效证书的 Nginx HTTPS 站点。`proxy_pass` 末尾的斜杠去掉 `/sync/` 前缀。保留实际监听端口与请求头。
 
 ```nginx
 location /sync/ {
@@ -42,59 +46,75 @@ location /sync/ {
 }
 ```
 
-以 `/sync` 结尾的 HTTPS 地址为例，将它保存到 `PICA_RELAY_URL`，运行 `curl -fsS "$PICA_RELAY_URL/health"`。在桌面远程设置中输入相同的地址。配对时检查两台设备上的短指纹，再确认项目与权限。健康检查只验证 HTTP，配对和收到真实回执才能同时检查 `/v1/wake` 的 WebSocket 升级和消息投递。
+1. 保留 `Authorization` 和 `X-Pica-Expires-At`，在 CDN 和代理层关闭缓存与敏感请求日志。公网入口限制写入频率。`PICA_RELAY_ORIGINS` 使用逗号分隔的精确来源，默认 `https://localhost,capacitor://localhost`，HTTP 与 WebSocket 共用。
+2. 用 `nginx -t` 检查配置，生效后把以 `/sync` 结尾的 HTTPS 地址设为 `PICA_RELAY_URL`，用 `curl -fsS "$PICA_RELAY_URL/health"` 核验。把同一地址填入桌面远程设置。按[手机指南](mobile.md)完成蜂窝回执，并在代理侧确认 `/sync/v1/wake` 升级成功。
+3. 单封密文上限 256 KiB，单对象 16 MiB。单信箱最多 1024 项、128 MiB，全实例最多 65536 项、1 GiB。超过存储配额返回 `429`。内容最长保留 72 小时，到期即不可读，启动时和每分钟自动清理。重试相同密文不会续期。
 
-默认允许原生应用的 `https://localhost` 和 `capacitor://localhost` 来源。自定义应用来源时，用逗号分隔的完整来源列表设置 `PICA_RELAY_ORIGINS`。保留 `Authorization` 和 `X-Pica-Expires-At` 请求头，关闭代理和上游 CDN 的缓存与敏感请求日志。单条密文消息最大 256 KiB，单个加密对象最大 16 MiB。到期内容立即不可读，最长保留 72 小时。
+## 自建 Android 更新源
 
-投递服务持有密文、路由标识和过期信息。它可以观察网络地址、大小和传输时间，无法解密对话、截图和裁决。请勿把工作台数据目录、设备密钥或授权二维码复制到服务器。
+只有自行分发 APK 才需要更新源。构建时将 `PICA_UPDATE_URL` 设为清单的 HTTPS 直链，每次发布递增 `PICA_VERSION_CODE`。按[原生构建说明](../../../packages/mobile/README.md)构建，用同一发布身份签名后再计算摘要。以下清单中的域名与摘要仅作示例。
 
-## 为自己的 Android 包提供更新
+```json
+{
+  "versionCode": 300,
+  "versionName": "0.3.0",
+  "apkUrl": "https://example.org/downloads/0.3.0/Pica-android.apk",
+  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "changelog": "Review invitations and check delivery receipts."
+}
+```
 
-配对地址和安装包更新地址彼此独立。自托管中继时，可继续使用原来的应用。只有自行分发 Android 版本才需要准备更新源。
-
-1. 在构建环境中设置 `PICA_UPDATE_URL`，指向以 `/latest.json` 结尾的 HTTPS 直链。每次发版递增 `PICA_VERSION_CODE`，按[原生工程说明](../../../packages/mobile/README.md)构建，再用同一发布身份签名。
-2. 将签名后的 APK 放到带版本号的下载目录，保留旧版本的文件。对最终文件执行 `shasum -a 256 Pica-android.apk`，从公网下载一次，再对照两个摘要。
-3. 最后更新 `latest.json`。用 `Cache-Control: no-store` 返回清单，清单和安装包都要直接返回文件。安装包可使用 `application/vnd.android.package-archive`。
-
-| 字段 | 值 |
+| latest.json 字段 | 要求 |
 | --- | --- |
-| `versionCode` | 与 APK 一致且高于前版的整数 |
-| `versionName` | 与 APK 中版本名完全一致的字符串 |
-| `apkUrl` | 这个版本安装包的 HTTPS 直链 |
-| `sha256` | 已签名 APK 的 64 位小写十六进制摘要 |
-| `changelog` | 手机上展示的纯文本更新说明 |
+| `versionCode` | 正整数，大于已安装版本，与 APK 一致 |
+| `versionName` | 与 APK 的版本名称完全一致 |
+| `apkUrl` | 最终签名包的 HTTPS 直链，不重定向 |
+| `sha256` | 对最终 APK 执行 `shasum -a 256` 得到的 64 位小写十六进制值 |
+| `changelog` | 应用展示的纯文本说明 |
 
-先用保留旧版和测试配对的手机验证一次完整升级。若发现问题，暂停分发该版本。已经安装新版本的手机需要更高版本码的修复包。
+先上传 APK，下载核对摘要，再原子替换 `latest.json`。清单使用无重定向的 HTTPS 地址，并让 CDN 遵循下列缓存策略。用保留配对的旧版手机验证升级。若有问题，暂停分发，给已升级设备提供更高版本码的修复包。
 
-## 无窗口启动
-
-先按[快速开始](quickstart.md)安装依赖。在仓库根目录构建发行入口。
-
-```sh
-pnpm build
+```nginx
+location = /downloads/android/latest.json {
+    add_header Cache-Control "no-store" always;
+    try_files $uri =404;
+}
 ```
 
-如果桌面应用正在运行，先从应用菜单退出。只关掉窗口会保留服务。下面的命令使用系统钥匙串和一次性连接令牌，可用于独立启动检查。
+## 无窗口运行与 IPC
 
-```sh
-PICA_DAEMON_TOKEN="$(node -p 'require("node:crypto").randomBytes(32).toString("base64url")')" \
-  node packages/engine-adapter/dist/bin.mjs --port 0
+安装[命令行工具](quickstart.md#source)，把 `--headless` 放在首位。要使用默认 `~/.pica`，先从菜单退出应用再运行 `pica --headless`。需要与桌面并行时改用独立目录和系统分配的端口。
+
+```bash
+pica --headless --data-dir "$HOME/.pica-service" --port 0
 ```
 
-就绪后可以看到实际端口。使用 `Ctrl+C` 停止。要在同一台电脑同时运行两个实例，给第二个实例指定独立的 `--data-dir`，每个实例都使用 `--port 0`。
+自定义宿主可从仓库根目录 `pnpm build` 后，通过 Node `fork` 启动引擎，保留 IPC 通道。收到 `ready` 后，将 `port` 和 `token` 直接传给同次构建的 `client.mjs`。以下片段演示连接和释放顺序。
 
-## 接入自己的宿主
+```typescript
+import { fork } from "node:child_process";
+import { connect } from "./packages/engine-adapter/dist/client.mjs";
 
-启动子进程时保留 IPC 通道。宿主收到 `ready` 后，将端口和令牌直接传给同一构建产出的客户端。日志只需记录是否启动成功，避免保存就绪消息全文。
+const daemon = fork("./packages/engine-adapter/dist/bin.mjs", ["--port", "0"]);
+daemon.once("message", async (ready: { type: string; port: number; token: string }) => {
+  try {
+    if (ready.type !== "ready") throw new Error("Unexpected IPC message");
+    const client = await connect(ready);
+    await client.close();
+  } finally {
+    daemon.kill("SIGTERM");
+  }
+});
+```
 
-| 材料 | 如何保管 | 何时更换 |
-| --- | --- | --- |
-| 连接令牌 | 仅保存在当前宿主进程中 | 每次启动 |
-| 目录密钥 | 系统钥匙串，或由受信宿主通过 `--key-stdin` 输入 32 字节原始密钥 | 使用同一数据目录时保留原密钥 |
-| 项目与会话 | 默认在 `~/.pica`，按本机账户隔离 | 升级前先停止服务并备份目录 |
+| 凭据 | 保存和轮换 |
+| --- | --- |
+| 连接令牌 | 每次启动重新生成，只留在宿主内存，勿记录整条就绪消息。独立源码入口无 IPC 时由宿主通过 `PICA_DAEMON_TOKEN` 提供至少 32 字节随机数的无填充 base64url 编码。 |
+| 目录密钥 | macOS 钥匙串保管。无钥匙串时通过 `--key-stdin` 输入恰好 32 字节原始密钥并关闭管道。同一目录重启须复用原密钥。 |
+| 移动配对秘密与发布签名 | 分别由设备和发布方保管，不复制到中继。 |
 
-## 停机与恢复
+## 停机与恢复清单
 
-先取消订阅、关闭客户端，再向本机服务发送 `SIGTERM` 并等待退出。备份完整数据目录，单独保管恢复凭据所需的密钥。目录指纹与实际路径绑定，恢复验证应使用原路径。
-
-重启后检查项目列表、最近一条会话、已确认的产品书正文和一对截图。若出现目录占用，请先查找原实例。若出现密钥不匹配，请保留现有文件并核对路径和密钥来源。更多细节见[独立运行说明](../../HEADLESS.md)。
+1. 取消订阅并 `close()` 客户端，向服务发 `SIGTERM` 或在前台按 `Ctrl+C`，等进程完全退出。
+2. 备份完整数据目录，单独保管恢复凭据所需的密钥。恢复到原真实路径，核对目录权限。若提示占用，找到原进程并正常退出，保留锁文件和数据库。
+3. 检查项目、最近线程、已确认章节和一组对照证据。密钥不符时保留原文件，核对真实路径与密钥来源。详见[独立运行说明](../../HEADLESS.md)和[数据边界](architecture.md)。

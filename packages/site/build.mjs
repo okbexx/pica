@@ -17,6 +17,7 @@ for (const file of ["site.css", "stages.css", "site.js", "stages.js", "search.js
 copyFileSync("node_modules/fuse.js/dist/fuse.basic.min.mjs", "dist/fuse.js");
 copyFileSync("node_modules/fuse.js/LICENSE", "dist/fuse-license.txt");
 const logo = mark.replace("#111315", "currentColor").replace("<svg ", '<svg aria-hidden="true" ');
+let pages = 0;
 for (const lang of ["zh", "en"]) {
   const t = (zh, en) => (lang === "zh" ? zh : en);
   const root = t("/", "/en/"),
@@ -30,6 +31,7 @@ for (const lang of ["zh", "en"]) {
     [guide(lang, "changelog"), t("更新日志", "Changelog")],
   ];
   function layout(path, other, title, description, body, page) {
+    pages++;
     const name = esc(`${title} · Pica`);
     const navigation = links
       .map(
@@ -77,8 +79,8 @@ ${page === "download" ? "" : `<a class="pill small" href="${root}download/">${ge
     download(options),
     "download",
   );
-  guides(lang, t, layout);
+  guides(lang, t, layout, media.photos);
 }
 console.log(
-  `Pica ${version} · 16 页 · ${Object.keys(media.photos).length} 张实景 · ${Object.keys(media.files).length} 件分发文件`,
+  `Pica ${version} · ${pages} 页 · ${Object.keys(media.photos).length} 张实景 · ${Object.keys(media.files).length} 件分发文件`,
 );

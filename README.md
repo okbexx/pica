@@ -6,9 +6,9 @@ Pica 是一款开源桌面开发工作台。在一个项目里和模型改代码
 
 在仓库的 **Releases** 下载 Apple 芯片版 Mac 安装盘、Android APK 和 50 秒首发片。Mac 版采用本地临时签名，未经 Apple 公证，系统可能阻止打开。你也可以按下方步骤从源码启动。
 
-[![Pica 工作台，模型修改了相册的提交按钮，右侧预览保留三张选片](docs/design/gallery/workspace.png)](docs/design/gallery/README.md)
+[![Pica 工作台中的 Orbit 成员邀请改动与边界检查](docs/design/gallery/workspace.png)](docs/design/gallery/README.md)
 
-**一次能选几张照片？** 在一次实测中，Pica 从相册工具的源码读出上限为 7 张。我们修订了产品书，随后把代码改成 19 张。再次核对时，Pica 把新上限放在待审差异里。直到我们确认，产品书才改成 19 张。[复现这次核对](docs/ENGINE-ACCEPTANCE.md#桌面与产品)
+**邀请链接过期后还能加入吗？** 以 Orbit 为例，把新邀请的有效期延长到 72 小时，同时保留旧链接的到期时间。沿画布检查创建与确认入口，在终端验证到期瞬间，再把边界条件写进产品书。[查看完整验收流程](docs/guide/zh/workflows.md)　·　[实机验收记录](docs/ENGINE-ACCEPTANCE.md#桌面与产品)
 
 ## 在本机启动
 
@@ -35,7 +35,7 @@ pnpm desktop:dev
 
 用手机扫描桌面设置里的限时二维码。核对两端指纹后，只授权这次需要的项目。手机长按截图可以查看改动前的同一位置。写下意见后，回执会告诉你电脑何时收到、何时执行。派活和交付各自需要额外授权。
 
-[配对和升级](docs/guide/zh/quickstart.md#用手机审阅)　·　[Android 和 iOS 工程](packages/mobile/README.md)　·　[自托管密文中继](docs/guide/zh/self-hosting.md)
+[配对和升级](docs/guide/zh/mobile.md)　·　[Android 和 iOS 工程](packages/mobile/README.md)　·　[自托管密文中继](docs/guide/zh/self-hosting.md)
 
 [![同一项目的创建、邀请、选片和提交回执四个真实场景](docs/design/gallery/canvas-live.png)](docs/design/gallery/README.md)
 
