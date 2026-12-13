@@ -4,12 +4,17 @@ import { Marked } from "marked";
 import hljs from "highlight.js/lib/core";
 import bash from "highlight.js/lib/languages/bash";
 import nginx from "highlight.js/lib/languages/nginx";
+import { icon } from "./icons.mjs";
 import { repo, put } from "./assets.mjs";
 
 hljs.registerLanguage("bash", bash);
 hljs.registerLanguage("nginx", nginx);
 export const esc = (text) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 export const guide = (lang, key = "quickstart") => `/docs/${lang}/${key}/`;
 const keys = ["quickstart", "architecture", "workflows", "mcp", "self-hosting", "changelog"];
 const labels = {
@@ -42,13 +47,15 @@ export function guides(lang, t, layout) {
           const dest = keys.includes(slug)
             ? guide(lang, slug)
             : repo && `${repo}/blob/HEAD/${posix.join("docs/guide", lang, file)}`;
-          return dest ? `<a href="${esc(dest + (fragment ? "#" + fragment : ""))}">${name}</a>` : name;
+          return dest
+            ? `<a href="${esc(dest + (fragment ? "#" + fragment : ""))}">${name}</a>`
+            : name;
         },
         code({ text, lang: syntax }) {
           const value = hljs.getLanguage(syntax || "")
             ? hljs.highlight(text, { language: syntax }).value
             : esc(text);
-          return `<div class="code"><button data-copy>${t("复制", "Copy")}</button><pre tabindex="0"><code>${value}</code></pre></div>`;
+          return `<div class="code"><small>${esc(syntax || "")}</small><button data-copy>${t("复制", "Copy")}</button><pre tabindex="0"><code>${value}</code></pre></div>`;
         },
         html({ text }) {
           return esc(text);
@@ -93,13 +100,16 @@ export function guides(lang, t, layout) {
       .map((s) => `<a class="level${s.depth}" href="#${s.id}">${esc(s.text)}</a>`)
       .join("");
     const next = keys[i + 1];
+    const prev = keys[i - 1];
     const search = t("搜索文档", "Search docs");
     const body = `<div class="reader">
-      <aside><button id="search">${search}<kbd>⌘ K</kbd></button>
+      <aside><button id="search">${icon("search", 16)}${search}<kbd>⌘ K</kbd></button>
         <details open><summary>${labels[lang][i]}</summary><nav>${contents}</nav><nav class="compact">${toc}</nav></details></aside>
-      <article>${html}${next ? `<a class="next" href="${guide(lang, next)}">${t("下一篇", "Next")}　${labels[lang][i + 1]} ↗</a>` : ""}</article>
+      <article><div class="breadcrumb">${t("文档", "Docs")} <span>/</span> ${labels[lang][i]}</div>${html}
+        <div class="turn">${prev ? `<a href="${guide(lang, prev)}">${icon("back", 16)}${labels[lang][i - 1]}</a>` : ""}
+        ${next ? `<a class="next" href="${guide(lang, next)}">${labels[lang][i + 1]}${icon("arrow", 16)}</a>` : ""}</div></article>
       <nav class="toc"><small>${t("本页目录", "On this page")}</small>${toc}</nav>
-      <dialog id="finder" aria-label="${search}"><div><input autofocus type="search" placeholder="${search}" aria-label="${search}"><button data-close aria-label="${t("关闭", "Close")}">Esc</button></div><output></output></dialog>
+      <dialog id="finder" aria-label="${search}"><div>${icon("search", 20)}<input autofocus type="search" placeholder="${search}" aria-label="${search}"><button data-close aria-label="${t("关闭", "Close")}">Esc</button></div><output></output></dialog>
     </div>`;
     layout(
       path,

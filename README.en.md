@@ -4,7 +4,7 @@
 
 Pica is an open-source desktop workspace for building software with coding agents. Review a patch line by line, try the result in a live preview, and keep a record of the product decisions you approve.
 
-Open **Releases** for the Apple silicon disk image, Android APK and 56-second launch film. The Mac build has an ad hoc signature and no Apple notarization ticket. If macOS blocks it, use the source instructions below.
+Open **Releases** for the Apple silicon disk image, Android APK and 50-second launch film. The Mac build has an ad hoc signature and no Apple notarization ticket. If macOS blocks it, use the source instructions below.
 
 [![Pica after an agent renamed the submit button, with the same three photos selected in the live preview](docs/design/gallery/workspace.png)](docs/design/gallery/README.md)
 

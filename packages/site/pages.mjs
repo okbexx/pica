@@ -1,153 +1,118 @@
-import { version, relay } from "./assets.mjs";
+import { version, relay, repo } from "./assets.mjs";
 import { guide } from "./guides.mjs";
+import { icon } from "./icons.mjs";
+import { workbench, rewind, canvas, pocket } from "./stages.mjs";
 
 const size = (file) => `${(file.bytes / 1e6).toFixed(1)} MB`;
-function movie({ files, t }) {
-  const { poster, web, film } = files;
+const releaseLink = ({ lang }) =>
+  `<a class="version" href="${guide(lang, "changelog")}"><i></i>Pica v${version}${icon("arrow", 13)}</a>`;
+
+function movie({ files: { poster, web, film }, t }) {
   if (!poster || !web) return "";
-  const title = t("从一行改动到掌上验收", "From one line to a phone review");
-  return `<figure class="premiere"><div class="screen">
-    <video controls muted playsinline preload="none" aria-label="${title}" poster="${poster.path}" src="${web.path}"></video>
-    <button hidden id="play"><svg viewBox="0 0 16 16" width="14" height="14"><path fill="currentColor" d="M3 1v14l12-7z"/></svg>${t("播放首发片", "Play film")}</button></div>
-    <figcaption><span>${title}</span>${film ? `<a download href="${film.path}">${t("下载高清片", "Download HD")} · ${size(film)} ↓</a>` : ""}</figcaption></figure>`;
+  const label = t("播放产品短片", "Play product film");
+  return `<button id="play" class="play" aria-haspopup="dialog"><span>${icon("play", 16)}</span>${label}</button>
+    <dialog id="cinema" aria-label="${label}">
+      <div class="film"><video controls playsinline preload="none" aria-label="${label}" poster="${poster.path}" src="${web.path}"></video>
+        <div class="film-bar">${film ? `<a download href="${film.path}">${icon("down", 16)}${t("下载高清片", "Download HD")} · ${size(film)}</a>` : ""}
+        <button data-close aria-label="${t("关闭", "Close")}">${icon("close", 22)}</button></div>
+      </div>
+    </dialog>`;
 }
 
-export function home(options, title, intro) {
-  const { files, photos, t, lang, base } = options;
-  const available = [files.mac && "Mac", files.android && "Android"].filter(Boolean);
-  const cta = available.length
-    ? `<a class="action" href="${base}download/">${t("下载", "Download")} ${available.join(" / ")} <span>↓</span></a>`
-    : `<a class="action" href="${guide(lang)}#source">${t("从源码开始", "Build from source")} ↗</a>`;
-  const close = t("关闭", "Close"),
-    zoom = t("放大", "Enlarge");
-  function picture(id, label) {
-    const { path, width, height } = photos[id];
-    return `<picture><source type="image/avif" media="(max-width: 760px)" srcset="${path}.avif"><img loading="lazy" src="${path}.webp" width="${width}" height="${height}" alt="${label}"></picture>`;
-  }
-  function gallery(entries, phone = false) {
-    const images = entries.filter(([id]) => photos[id]);
-    if (!images.length) return "";
-    return `<figure class="gallery ${phone ? "phone" : ""}"><div>${images.map(([id, label], i) => `<button class="photo" data-zoom="${photos[id].path}.webp" aria-label="${zoom} · ${label}" ${i ? "hidden" : ""}>${picture(id, label)}</button>`).join("")}</div>
-      <figcaption>${images.map(([, label], i) => (images.length > 1 ? `<button aria-pressed="${!i}">${label}</button>` : `<span>${label}</span>`)).join("")}</figcaption></figure>`;
-  }
-  const compare = photos["rewind-before"] && photos["rewind-after"];
-  const before = t("改前 · 完成", "Before · Done"),
-    after = t("改后 · 提交选片", "After · Submit selection");
-  const hold = t("按住回看", "Hold to rewind");
-  const rewind = compare
-    ? `<figure class="rewind"><button class="pair" aria-label="${hold}" aria-pressed="false">${picture("rewind-after", after)}${picture("rewind-before", before)}</button>
-    <figcaption><button class="hold" aria-pressed="false"><kbd>Space</kbd> ${hold}</button><button data-zoom="${photos["rewind-after"].path}.webp" aria-label="${zoom} · ${after}">${zoom} ⤢</button></figcaption></figure>`
-    : "";
-  const chapters = [
+function trust({ t, lang }) {
+  const items = [
     [
-      t("在页面上提问", "Live preview"),
-      t("「完成」以后，\u200b会发生什么？", "What happens after “Done”?"),
+      "mac",
+      t("本机引擎", "Local engine"),
       t(
-        "访客选好了三张照片。打开隔离预览，圈出「完成」，把截图和问题一起发给模型。让它写清楚，点下去会提交选片并打开回执。",
-        "A visitor has picked three photos. In the live preview, point to “完成” (Done). Send the screenshot with a request to make the next step clear. The button submits the selection and opens a receipt.",
+        "代码、终端和审批留在 Mac 上。模型只接收任务需要的输入和上下文。",
+        "Your Mac runs the engine, terminal and approvals. Your model receives the task and its context.",
       ),
-      gallery([
-        ["workspace", t("实时预览", "Live preview")],
-        ["workspace-dark", t("石墨工作台", "Graphite workspace")],
-        ["settings-flow", t("流程预设", "Workflow presets")],
-        ["settings-system", t("系统设置", "System settings")],
-      ]),
     ],
     [
-      t("逐行审阅", "Diff review"),
-      t("把意见留在那一行。", "Leave a note on the line that matters."),
+      "lock",
+      t("端到端加密", "End-to-end encryption"),
       t(
-        "改按钮文案，别动照片顺序。在 Diff 里选中提交逻辑，把这句要求带回对话。先核对命令和运行理由，再决定是否放行。",
-        "Change the label, keep the selection order. Pick the line that submits the photos and send that note back to the thread. Review the command and why it needs to run before approving it.",
+        "零知识转发服务读不到截图、意见或决策。用 Docker Compose 即可自托管。",
+        "The relay can’t read your screenshots, notes or decisions. Run your own with Docker Compose.",
       ),
-      gallery([["diff-closeup", t("逐行差异", "Line diff")], ["approval-closeup", t("命令审批", "Command approval")]]),
     ],
     [
-      t("对照验收", "Review"),
-      t("三张照片。<wbr>只改一处。", "Same three photos. One change."),
-      compare
-        ? t(
-            "按住看原来的「完成」，松开看「提交选片」。核对选片顺序和回执，再决定接受还是打回。",
-            "Hold to see “完成” (Done). Release for “提交选片” (Submit selection). Check the order and the receipt before accepting the change or sending it back.",
-          )
-        : t(
-            "在工作台里按住空格看原来的「完成」，松开看「提交选片」。核对选片顺序和回执，再决定接受还是打回。",
-            "In Pica, hold Space for “完成” (Done) and release for “提交选片” (Submit selection). Check the order and the receipt before accepting the change or sending it back.",
-          ),
-      rewind,
-    ],
-    [
-      t("画布与产品书", "Canvas and book"),
-      t("从选片走到回执。", "Follow the path to the receipt."),
+      "phone",
+      t("原生 Android 伴侣", "Native Android companion"),
       t(
-        "点开画布上的场景，亲手走一遍。选片上限变了？对照产品书里的修订建议，确认后再改正文。",
-        "Open a scene on the canvas and try it. If the selection limit changes, review the proposed edit before it goes into the product book.",
-      ),
-      gallery([
-        ["canvas-live", t("实景", "Live")],
-        ["canvas-xray", t("透视", "X-ray")],
-        ["canvas-timeline", t("演进", "Timeline")],
-        ["canvas-cli", "CLI"],
-        ["product-book", t("产品书", "Book")],
-        ["book-revision", t("修订", "Revision")],
-      ]),
-    ],
-    [
-      t("移动伴侣", "Companion"),
-      t("离开电脑，接着审阅。", "Take the review with you."),
-      t(
-        "在手机上长按，核对同一处改动。写下意见，等回执显示「已送达」，电脑就已经保存。截图和意见全程端到端加密。",
-        "Press and hold on your phone to review the same change. When the receipt says “Delivered”, your computer has saved the comment. Screenshots and comments are end-to-end encrypted.",
-      ),
-      gallery(
-        [
-          ["mobile-review", t("审阅", "Review")],
-          ["mobile-before", t("改前", "Before")],
-          ["mobile-receipt", t("回执", "Receipt")],
-          ["mobile-projects", t("项目", "Projects")],
-        ],
-        true,
+        "应用内检查更新，验证安装包摘要和签名，再由系统安装器确认。",
+        "Check for updates in the app. Pica verifies the package hash and signature before Android installs it.",
       ),
     ],
   ];
-  return `<section class="hero"><div><small> Pica　/　v${version}</small><h1>${title}</h1></div><div><p>${intro}</p>${cta}</div></section>
-    ${movie(options)}<div class="story">${chapters.map(([label, heading, text, image], i) => `<section class="chapter ${image ? "illustrated" : ""} ${i === 2 ? "wide" : ""}"><div class="caption"><small>0${i + 1}　/　${label}</small><h2>${heading}</h2><p>${text}</p></div>${image}</section>`).join("")}</div>
-    <div class="end"><h2>${t("自己改一次。", "Try the change yourself.")}</h2><a href="${guide(lang)}#try">${t("免密钥试用指南", "Try it without a key")} ↗</a></div>
-    <dialog id="viewer">${compare ? `<button class="hold" aria-pressed="false" hidden>${hold}</button>` : ""}<button data-close aria-label="${close}">×</button><div tabindex="0"><div class="enlarged"><img alt=""><img hidden alt="${before}"></div></div></dialog>`;
+  return `<section class="trust wrap"><div><div class="eyebrow">MIT &nbsp; / &nbsp; OPEN SOURCE</div>
+    <h2>${t("你的项目，<br>你的基础设施。", "Your project.<br>Your infrastructure.")}</h2>
+    <div class="more"><a href="${guide(lang, "architecture")}">${t("架构与数据", "Architecture")}${icon("arrow", 15)}</a>
+    <a href="${guide(lang, "self-hosting")}">${t("自托管指南", "Self-hosting")}${icon("arrow", 15)}</a></div></div>
+    <dl>${items.map(([symbol, title, text]) => `<div><dt>${icon(symbol, 20)}${title}</dt><dd>${text}</dd></div>`).join("")}</dl>
+  </section>`;
 }
 
-export function download({ files, t, lang }) {
+export function home(options, intro) {
+  const { files, t, lang, base } = options;
+  const source = !files.mac && !files.android;
+  return `<section class="hero"><div class="wrap">
+    <div class="lead">
+      <div class="kicker">${releaseLink(options)}<span>${t("开源 AI 研发工作台", "Open-source AI development workspace")}</span></div>
+      <h1>${t("AI 写代码，<br>你掌控全局", "AI writes code.<br>You call the shots")}<i>.</i></h1>
+      <p>${intro}</p>
+      <div class="cta">
+        <a class="pill" href="${source ? guide(lang) + "#source" : base + "download/"}">${source ? t("从源码开始", "Build from source") : t("下载 Pica", "Download Pica")}${icon(source ? "arrow" : "down")}</a>
+        ${repo ? `<a class="github" href="${repo}">${icon("github", 20)}GitHub${icon("outside", 14)}</a>` : ""}
+      </div>
+    </div>
+    <div class="showpiece"><div class="axis" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+      <img fetchpriority="high" width="1680" height="1680" src="/mark.webp" alt="">
+      ${movie(options)}
+    </div></div></section>
+    ${workbench(options)}${rewind(options)}${canvas(options)}${pocket(options)}${trust(options)}`;
+}
+
+export function download(options) {
+  const { files, t, lang } = options;
   const items = [
     [
       files.mac,
-      "Mac",
-      "Apple silicon　/　macOS 13+",
+      "mac",
+      "macOS",
+      "Apple silicon  ·  macOS 13+",
       t(
-        "打开磁盘映像，将 Pica 拖入「应用程序」。此版本仅有临时签名（ad-hoc），未经 Apple 公证，macOS 可能阻止打开。请保留系统安全设置。",
-        "Open the disk image and drag Pica into Applications. This build is ad-hoc signed and has no Apple notarization. macOS may block it. Keep system security protections enabled.",
+        "打开磁盘映像，将 Pica 拖入「应用程序」。",
+        "Open the disk image and drag Pica into Applications.",
+      ),
+      t(
+        "此版本仅有临时签名（ad-hoc），未经 Apple 公证，macOS 可能阻止打开。请保留系统安全设置。",
+        "This build uses an ad-hoc signature and is not notarized by Apple. macOS may block it. Keep system protections enabled.",
       ),
     ],
     [
       files.android,
+      "phone",
       "Android",
-      "Android 9+　/　WebView",
+      "Android 9+  ·  WebView",
       t(
-        "打开 APK，按系统提示安装。在电脑的「引擎、远程与存储」生成配对码，扫码后核对两端指纹。",
-        "Open the APK and follow the installer. Under Engine, remote & storage on your computer, generate a pairing code. Scan it and compare both fingerprints.",
+        "打开 APK，按系统提示安装。在电脑的「引擎、远程与存储」中生成配对码，扫码后核对两端指纹。",
+        "Open the APK and follow the installer. In Engine, remote & storage on your Mac, generate a pairing code. Scan it and compare both fingerprints.",
       ),
     ],
   ].filter(([file]) => file);
-  return `<div class="shelf"><small>Pica　/　v${version}</small><h1>${t("下载 Pica", "Download Pica")}</h1>
+  const hash = (label, text) =>
+    `<details><summary>${label}</summary><div class="hash"><code>${text}</code><button data-copy>${t("复制", "Copy")}</button></div></details>`;
+  return `<div class="shelf wrap"><div class="shelf-title"><div>${releaseLink(options)}<h1>${t("下载 Pica", "Download Pica")}<i>.</i></h1></div><img src="/mark.webp" alt="" width="180" height="180"></div>
     ${items
       .map(
-        (
-          [file, name, platform, note],
-          i,
-        ) => `<section class="edition"><div><h2>${name}</h2><small>${platform}</small></div>
-    <div><p>${note}</p><details><summary>SHA-256</summary><div class="hash"><code>${file.sha256}</code><button data-copy>${t("复制", "Copy")}</button></div></details></div>
-    <a class="${i ? "secondary" : "action"}" download href="${file.path}" aria-label="${t("下载", "Download")} ${file.name}">${file.name.split(".").pop().toUpperCase()} · ${size(file)} ↓</a></section>`,
+        ([file, symbol, name, platform, note, sign]) => `<section class="edition">
+      <div class="platform">${icon(symbol, 30)}<div><h2>${name}</h2><small>${platform}</small></div></div>
+      <div><p>${note}</p>${sign ? `<p class="sign">${sign}</p>` : ""}${hash("SHA-256", file.sha256)}${symbol === "phone" && relay ? hash(t("配对服务地址", "Pairing service URL"), relay) : ""}</div>
+      <a class="pill ${symbol === "phone" ? "secondary" : ""}" download href="${file.path}" aria-label="${t("下载", "Download")} ${file.name}">${file.name.split(".").pop().toUpperCase()} · ${size(file)}${icon("down", 16)}</a></section>`,
       )
       .join("")}
-    <div class="more"><a href="${guide(lang)}#source">${t("从源码构建", "Build from source")} ↗</a><a href="${guide(lang, "self-hosting")}">${t("自托管指南", "Self-hosting")} ↗</a></div>
-    ${relay && files.android ? `<details><summary>${t("配对服务地址", "Pairing service URL")}</summary><div class="hash"><code>${relay}</code><button data-copy>${t("复制", "Copy")}</button></div></details>` : ""}</div>`;
+    <div class="more"><a href="${guide(lang)}#source">${t("从源码构建", "Build from source")}${icon("arrow", 15)}</a>
+      <a href="${guide(lang, "self-hosting")}">${t("自托管指南", "Self-hosting")}${icon("arrow", 15)}</a></div></div>`;
 }

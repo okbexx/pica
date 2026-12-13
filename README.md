@@ -4,7 +4,7 @@
 
 Pica 是一款开源桌面开发工作台。在一个项目里和模型改代码、逐行审阅变更、操作真实页面，再把确认过的产品行为留给下一次开发。
 
-在仓库的 **Releases** 下载 Apple 芯片版 Mac 安装盘、Android APK 和 56 秒首发片。Mac 版采用本地临时签名，未经 Apple 公证，系统可能阻止打开。你也可以按下方步骤从源码启动。
+在仓库的 **Releases** 下载 Apple 芯片版 Mac 安装盘、Android APK 和 50 秒首发片。Mac 版采用本地临时签名，未经 Apple 公证，系统可能阻止打开。你也可以按下方步骤从源码启动。
 
 [![Pica 工作台，模型修改了相册的提交按钮，右侧预览保留三张选片](docs/design/gallery/workspace.png)](docs/design/gallery/README.md)
 
